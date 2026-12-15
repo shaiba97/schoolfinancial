@@ -14,7 +14,7 @@ pnpm dev
 bun dev
 ```
 
-Open [https://schoolbackend-7n8a.onrender.com](https://schoolbackend-7n8a.onrender.com) with your browser to see the result.
+Open [https://schoolbackend-gilt.vercel.app](https://schoolbackend-gilt.vercel.app) with your browser to see the result.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
