@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/table";
 import { financialApiFetch, ApiError } from "@/lib/api/client";
 import type { FeeStructure } from "@/lib/api/types";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FeeAssignmentsTab } from "@/components/finance/fee-assignments-tab";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrency } from "@/components/portal/currency-provider";
 import { useI18n } from "@/lib/i18n/locale-provider";
@@ -34,7 +36,14 @@ export default function FeesPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t("fees.title")}</h1>
-      <FeeStructuresTab />
+      <Tabs defaultValue="structures" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="structures">Fee Structures</TabsTrigger>
+          <TabsTrigger value="assignments">Assignments</TabsTrigger>
+        </TabsList>
+        <TabsContent value="structures"><FeeStructuresTab /></TabsContent>
+        <TabsContent value="assignments"><FeeAssignmentsTab /></TabsContent>
+      </Tabs>
     </div>
   );
 }
