@@ -117,7 +117,7 @@ function RecentPaymentRow({
         </div>
       </div>
       <span className="font-data-mono text-data-mono text-secondary tabular-nums font-semibold">
-        +{money(amount)} SDG
+        +{money(amount)}
       </span>
     </div>
   );
@@ -187,6 +187,7 @@ export default function DashboardPage() {
 
   const totalCollected = stats?.totalCollected ?? 0;
   const totalOutflows = stats?.outflows ?? 0;
+  const outstandingFeeBalance = stats?.outstandingFeeBalance ?? 0;
   const netLiquidity = stats?.netCashFlow ?? 0;
   const lastMonth = stats?.collectionsLastMonth ?? 0;
   const collectionsChangePct = stats?.collectionsChangePct;
@@ -231,7 +232,7 @@ export default function DashboardPage() {
           <div>
             <h1 className="font-display-lg text-display-lg text-on-surface">{locale === "ar" ? "لوحة القيادة المالية" : "Financial Dashboard"}</h1>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-              Institutional Ledger Overview • {t("portal.name")} • Currency: SDG
+              Institutional Ledger Overview • {stats?.tenant?.name ?? t("portal.name")} • Currency: SDG
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 no-print">
@@ -296,14 +297,14 @@ export default function DashboardPage() {
             label={locale === "ar" ? "المستحق" : "Outstanding"}
             value={
               <>
-                {totalOutflows.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                {outstandingFeeBalance.toLocaleString("en-US", { maximumFractionDigits: 0 })}
                 <span className="font-body-sm text-body-sm text-on-surface-variant"> SDG</span>
               </>
             }
             sub="Across student accounts"
             badge={
               <span className="font-label-caps text-label-caps text-on-surface-variant">
-                {totalOutflows > 0 ? ((totalOutflows / (totalCollected + totalOutflows)) * 100).toFixed(1) + "%" : "0%"}
+                {outstandingFeeBalance > 0 ? ((outstandingFeeBalance / (totalCollected + outstandingFeeBalance)) * 100).toFixed(1) + "%" : "0%"}
               </span>
             }
           />

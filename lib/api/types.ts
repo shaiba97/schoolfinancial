@@ -255,6 +255,7 @@ export interface DashboardStats {
   totalStudents: number;
   totalTeachers: number;
   recentActivity: DashboardActivity[];
+  outstandingFeeBalance?: number | null;
 }
 
 export interface CollectionSummary {
