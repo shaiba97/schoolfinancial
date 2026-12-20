@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Printer, Plus, Eye } from "lucide-react";
+import { Printer, Plus, Eye, Search, CreditCard, X, Receipt } from "lucide-react";
 import { financialApiFetch, ApiError } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import { formatDate, formatDateTime } from "@/lib/utils";
@@ -17,16 +17,7 @@ import type { StudentLedger, LedgerPayment, DiscountEligibility, LedgerInstallme
 import { RecordPaymentDialog, type PresetStudent } from "@/components/finance/record-payment-dialog";
 import { PrintSingleReceiptModal } from "@/components/finance/print-single-receipt-modal";
 import { PrintMasterStatementModal } from "@/components/finance/print-master-statement-modal";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Link from "next/link";
-
-const METHOD_KEYS: Record<string, "ledger.methodCash" | "ledger.methodBankak" | "ledger.methodFawry" | "ledger.methodOkash" | "ledger.methodAlMashriq"> = {
-  CASH: "ledger.methodCash",
-  BANKAK: "ledger.methodBankak",
-  FAWRY: "ledger.methodFawry",
-  OKASH: "ledger.methodOkash",
-  AL_MASHRIQ: "ledger.methodAlMashriq",
-};
 
 function InstallmentBadge({ status }: { status: string }) {
   const { t } = useI18n();
@@ -49,6 +40,7 @@ function StudentDetailContent() {
   const id = typeof params?.id === "string" ? params.id : Array.isArray(params?.id) ? params.id[0] : "";
   const { money } = useCurrency();
   const { t, locale } = useI18n();
+  const isAr = locale === "ar";
   const [ledger, setLedger] = useState<StudentLedger | null>(null);
   const [eligible, setEligible] = useState<DiscountEligibility[]>([]);
   const [loading, setLoading] = useState(true);
@@ -115,144 +107,182 @@ function StudentDetailContent() {
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <Link href="/students" className="hover:text-foreground hover:underline">Students Accounts</Link>
+        <div className="flex items-center gap-2 text-[13px] text-on-surface-variant">
+          <Link href="/students" className="hover:text-on-surface hover:underline">
+            {isAr ? "حسابات الطلاب" : "Students Accounts"}
+          </Link>
           <span>/</span>
-          <span className="text-foreground font-medium">{ledger.profile.roleNumber}</span>
+          <span className="text-on-surface font-medium">{ledger.profile.roleNumber}</span>
         </div>
-        <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Last synced: today</span>
+        <span className="font-label-caps text-label-caps text-on-surface-variant">
+          {isAr ? "آخر مزامنة: اليوم" : "Last synced: today"}
+        </span>
       </div>
 
-      {/* Header card */}
-      <section className="bg-card border border-border rounded-lg p-4">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="w-16 h-16 rounded-lg bg-muted border border-border flex items-center justify-center text-lg font-bold text-muted-foreground shrink-0">
-              {ledger.profile.name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase()}
+      {/* Student Financial Details (Background - dimmed effect) */}
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-4">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <div className="font-label-caps text-label-caps text-on-surface-variant uppercase">
+              {isAr ? "التفاصيل المالية للطالب" : "Student Financial Details"}
             </div>
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl font-bold text-foreground">{ledger.profile.name}</h1>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-bold uppercase tracking-[0.04em] ${
-                  statusLabel === "Paid" ? "border-success/40 text-success bg-success/5" :
-                  statusLabel === "Overdue" ? "border-destructive/40 text-destructive bg-destructive/5" :
-                  "border-border text-foreground bg-muted"
-                }`}>
-                  {statusLabel}
-                </span>
-                {blocked ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-destructive/40 bg-destructive/10 text-[11px] font-bold uppercase tracking-[0.04em] text-destructive">
-                    Blocked — overdue installment
-                  </span>
-                ) : null}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
-                <span className="font-mono tabular-nums text-foreground">ID: {ledger.profile.roleNumber}</span>
-                <span>•</span>
-                <span>Level: <strong className="text-foreground font-medium">{ledger.profile.educationLevel || "—"}</strong></span>
-                <span>•</span>
-                <span>Grade: <strong className="text-foreground font-medium">{ledger.profile.grade != null ? `${ledger.profile.grade}` : "—"}</strong></span>
-                <span>•</span>
-                <span>Category: <strong className="text-foreground font-medium">{ledger.fee.templateName || "—"}</strong></span>
-              </div>
-            </div>
+            <h1 className="font-headline-md text-headline-md text-on-surface mt-1">
+              {ledger.profile.name} · {ledger.profile.roleNumber}
+            </h1>
           </div>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-6 xl:border-l xl:border-border xl:pl-6">
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">NET BALANCE DUE</div>
-              <div className="text-3xl font-bold text-foreground tabular-nums font-mono mt-1">
-                {money(totals.balance, cur)} <span className="text-sm font-semibold text-muted-foreground">{cur}</span>
-              </div>
+          <Button size="sm" onClick={() => collectFor(null)}>
+            <Plus className="size-4" /> {isAr ? "تسجيل مدفوعة" : "Record Payment"}
+          </Button>
+        </div>
+
+        {/* KPI tiles */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div className="bg-surface-container-low border border-outline-variant rounded p-4">
+            <div className="font-label-caps text-label-caps text-on-surface-variant uppercase">
+              {isAr ? "الرسوم الصافية (بعد الخصم)" : "NET FEE (AFTER DISCOUNT)"}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" onClick={() => collectFor(null)}>
-                <Plus className="size-4" /> Record Payment
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setStatementOpen(true)}>
-                <Printer className="size-4" /> Print Statement
-              </Button>
-              <Button size="sm" variant="outline" disabled={!blocked}>
-                Grant Exam Exception
-              </Button>
+            <div className="font-display-lg text-display-lg tabular-nums mt-1">{money(netFee, cur)}</div>
+          </div>
+          <div className="bg-surface-container-low border border-outline-variant rounded p-4">
+            <div className="font-label-caps text-label-caps text-on-surface-variant uppercase">
+              {isAr ? "إجمالي المدفوع حتى الآن" : "TOTAL PAID TO DATE"}
             </div>
+            <div className="font-display-lg text-display-lg tabular-nums text-secondary mt-1">{money(totals.paid, cur)}</div>
+          </div>
+          <div className="bg-surface-container-low border border-outline-variant rounded p-4">
+            <div className="font-label-caps text-label-caps text-on-surface-variant uppercase">
+              {isAr ? "الرصيد المتبقي" : "REMAINING BALANCE"}
+            </div>
+            <div className="font-display-lg text-display-lg tabular-nums text-error mt-1">{money(totals.balance, cur)}</div>
           </div>
         </div>
-      </section>
 
-      {/* 12-col grid: left 4 + main 8 */}
+        {/* Installment Schedule */}
+        <div className="bg-surface-container-lowest border border-outline-variant rounded">
+          <div className="px-4 py-3 border-b border-outline-variant font-title-sm text-title-sm">
+            {isAr ? "جدول الأقساط" : "Installment Schedule"}
+          </div>
+          <div className="p-4 space-y-3">
+            {ledger.installments.length === 0 ? (
+              <div className="text-on-surface-variant font-body-sm text-body-sm">
+                {isAr ? "لا توجد أقساط مجدولة" : "No scheduled installments"}
+              </div>
+            ) : (
+              ledger.installments.map((inst: LedgerInstallment) => (
+                <div key={inst.no} className="flex items-center gap-4">
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between font-body-sm text-body-sm mb-1">
+                      <span className="font-medium text-on-surface">{inst.name}</span>
+                      <span className="font-data-mono text-data-mono tabular-nums">{money(inst.remaining, cur)}</span>
+                    </div>
+                    <div className="w-full h-2 bg-surface-container rounded overflow-hidden flex">
+                      <div className="bg-primary h-full" style={{ width: `${inst.amount > 0 ? ((inst.paid / inst.amount) * 100) : 0}%` }} />
+                      <div className="bg-outline-variant h-full" style={{ width: `${inst.amount > 0 ? (((inst.amount - inst.paid - inst.remaining) / inst.amount) * 100) : 0}%` }} />
+                    </div>
+                  </div>
+                  <InstallmentBadge status={inst.status} />
+                  {inst.remaining > 0 ? (
+                    <Button size="sm" variant="outline" onClick={() => collectFor(inst.no)}>
+                      {isAr ? "تحصيل" : "Collect"}
+                    </Button>
+                  ) : null}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Record Payment Panel */}
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-lg">
+        <div className="px-6 py-4 border-b border-outline-variant flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center">
+              <CreditCard className="size-4" />
+            </div>
+            <div>
+              <h2 className="font-title-sm text-title-sm text-on-surface">
+                {isAr ? "تسجيل مدفوعة" : "Record Payment"}
+              </h2>
+              <p className="font-body-sm text-body-sm text-on-surface-variant">
+                {isAr ? "إدخال دفتر الأستاذ المؤسسي · Year 2024-2025" : "Institutional Ledger Entry · Academic Year 2024-2025"}
+              </p>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => collectFor(null)}>
+            <Plus className="size-4" /> {isAr ? "تسجيل مدفوعة" : "Record Payment"}
+          </Button>
+        </div>
+        <div className="p-6 space-y-4">
+          <p className="font-body-sm text-body-sm text-on-surface-variant">
+            {isAr ? "استخدم مربع حوار تسجيل المدفوعة لبحث الطالب، وإدخال المبلغ والطريقة وعنصر الرسم، ثم الحفظ والطباعة." : "Use the record payment dialog to search a student, enter amount, method, and fee item, then save and print."}
+          </p>
+        </div>
+      </div>
+
+      {/* Guardian & Academic Info (preserved from original) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left column */}
         <div className="lg:col-span-4 space-y-6">
           {/* Guardian info */}
-          <section className="bg-card border border-border rounded-lg">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-              <h2 className="text-[18px] font-semibold text-foreground">Guardian Personal Info</h2>
+          <section className="bg-surface-container-lowest border border-outline-variant rounded-lg">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
+              <h2 className="font-title-sm text-title-sm text-on-surface">
+                {isAr ? "معلومات ولي الأمر" : "Guardian Personal Info"}
+              </h2>
             </div>
             <div className="p-4 space-y-3">
               <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">Full Name</span>
-                <span className="text-[13px] font-medium text-foreground text-right">{primaryGuardian?.name ?? "—"}</span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "الاسم الكامل" : "Full Name"}</span>
+                <span className="font-body-sm text-body-sm font-medium text-on-surface text-right">{primaryGuardian?.name ?? "—"}</span>
               </div>
               <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">Relationship</span>
-                <span className="text-[13px] font-medium text-foreground text-right">{primaryGuardian?.relationship ?? "—"}</span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "العلاقة" : "Relationship"}</span>
+                <span className="font-body-sm text-body-sm font-medium text-on-surface text-right">{primaryGuardian?.relationship ?? "—"}</span>
               </div>
               <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">Phone</span>
-                <span className="text-[13px] font-mono tabular-nums text-foreground text-right">{primaryGuardian?.phone ?? ledger.profile.phone ?? "—"}</span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "الهاتف" : "Phone"}</span>
+                <span className="font-data-mono text-data-mono tabular-nums text-on-surface text-right">{primaryGuardian?.phone ?? ledger.profile.phone ?? "—"}</span>
               </div>
               <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">Email</span>
-                <span className="text-[13px] text-foreground text-right truncate">—</span>
-              </div>
-              <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">National ID</span>
-                <span className="text-[13px] font-mono tabular-nums text-foreground text-right">—</span>
-              </div>
-              <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">Address</span>
-                <span className="text-[13px] text-foreground text-right">—</span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "البريد الإلكتروني" : "Email"}</span>
+                <span className="font-body-sm text-body-sm text-on-surface text-right truncate">—</span>
               </div>
             </div>
           </section>
 
           {/* Academic info */}
-          <section className="bg-card border border-border rounded-lg">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-              <h2 className="text-[18px] font-semibold text-foreground">Student Academic Info</h2>
+          <section className="bg-surface-container-lowest border border-outline-variant rounded-lg">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
+              <h2 className="font-title-sm text-title-sm text-on-surface">
+                {isAr ? "المعلومات الأكاديمية" : "Student Academic Info"}
+              </h2>
             </div>
             <div className="p-4 space-y-3">
               <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">Academic Year</span>
-                <span className="text-[13px] font-mono text-foreground text-right">{ledger.profile.educationLevel ? "2024-2025" : "—"}</span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "العام الأكاديمي" : "Academic Year"}</span>
+                <span className="font-data-mono text-data-mono text-on-surface text-right">2024-2025</span>
               </div>
               <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">Level &amp; Grade</span>
-                <span className="text-[13px] font-medium text-foreground text-right">{ledger.profile.educationLevel || "—"} — Grade {ledger.profile.grade ?? "—"}</span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "المستوى والصف" : "Level & Grade"}</span>
+                <span className="font-body-sm text-body-sm font-medium text-on-surface text-right">{ledger.profile.educationLevel || "—"} — {isAr ? "الصف" : "Grade"} {ledger.profile.grade ?? "—"}</span>
               </div>
               <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">Category</span>
-                <span className="text-[13px] font-medium text-foreground text-right">{ledger.fee.templateName || "—"}</span>
-              </div>
-              <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">Admission Date</span>
-                <span className="text-[13px] font-mono text-foreground text-right">—</span>
-              </div>
-              <div className="flex justify-between items-baseline gap-2">
-                <span className="text-[13px] text-muted-foreground">Linked Siblings</span>
-                <span className="text-[13px] font-medium text-foreground text-right">{ledger.profile.guardians && ledger.profile.guardians.length > 1 ? `${ledger.profile.guardians.length - 1} sibling(s)` : "—"}</span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "الفئة" : "Category"}</span>
+                <span className="font-body-sm text-body-sm font-medium text-on-surface text-right">{ledger.fee.templateName || "—"}</span>
               </div>
             </div>
           </section>
 
           {/* Active discount */}
-          <section className="bg-card border border-border rounded-lg">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-              <h2 className="text-[18px] font-semibold text-foreground">Active Discount / Scholarship</h2>
+          <section className="bg-surface-container-lowest border border-outline-variant rounded-lg">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
+              <h2 className="font-title-sm text-title-sm text-on-surface">
+                {isAr ? "الخصم / المنحة النشطة" : "Active Discount / Scholarship"}
+              </h2>
               {eligible.length > 0 ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded border border-success/40 bg-success/5 text-[11px] font-bold uppercase tracking-[0.04em] text-success">Active</span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded border border-secondary bg-secondary/10 font-label-caps text-label-caps text-secondary">Active</span>
               ) : (
-                <span className="inline-flex items-center px-2 py-0.5 rounded border border-border bg-muted text-[11px] font-bold uppercase tracking-[0.04em] text-muted-foreground">None</span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded border border-outline-variant bg-surface-container-low font-label-caps text-label-caps text-on-surface-variant">None</span>
               )}
             </div>
             <div className="p-4 space-y-3">
@@ -260,119 +290,114 @@ function StudentDetailContent() {
                 <>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="text-[14px] font-semibold text-foreground">{eligible[0].label}</div>
-                      <div className="text-[13px] text-muted-foreground">Applied to tuition fees</div>
+                      <div className="font-body-sm text-body-sm font-semibold text-on-surface">{eligible[0].label}</div>
+                      <div className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "يطبق على الرسوم الدراسية" : "Applied to tuition fees"}</div>
                     </div>
-                    <span className="font-mono tabular-nums font-bold text-success bg-success/10 border border-success/40 px-2 py-0.5 rounded">
+                    <span className="font-data-mono text-data-mono font-bold text-secondary bg-secondary/10 border border-secondary/40 px-2 py-0.5 rounded">
                       {eligible[0].valueType === "PERCENTAGE" ? `${eligible[0].value}%` : money(eligible[0].value, cur)}
                     </span>
                   </div>
-                  <div className="pt-2 border-t border-border space-y-2">
+                  <div className="pt-2 border-t border-outline-variant space-y-2">
                     <div className="flex justify-between items-baseline">
-                      <span className="text-[13px] text-muted-foreground">Funding Source</span>
-                      <span className="text-[13px] font-medium text-foreground">School-funded</span>
+                      <span className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "مصدر التمويل" : "Funding Source"}</span>
+                      <span className="font-body-sm text-body-sm font-medium text-on-surface">{isAr ? "ممول من المدرسة" : "School-funded"}</span>
                     </div>
                     <div className="flex justify-between items-baseline">
-                      <span className="text-[13px] text-muted-foreground">Total Deduction</span>
-                      <span className="font-mono tabular-nums text-success">-{money(totalDiscount, cur)}</span>
-                    </div>
-                    <div className="flex justify-between items-baseline">
-                      <span className="text-[13px] text-muted-foreground">External Sponsor</span>
-                      <span className="text-[13px] text-muted-foreground">None assigned</span>
+                      <span className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "إجمالي الخصم" : "Total Deduction"}</span>
+                      <span className="font-data-mono text-data-mono tabular-nums text-secondary">-{money(totalDiscount, cur)}</span>
                     </div>
                   </div>
                 </>
               ) : (
-                <p className="text-[13px] text-muted-foreground">No active discounts or scholarships.</p>
+                <p className="font-body-sm text-body-sm text-on-surface-variant">{isAr ? "لا توجد خصومات أو منح نشطة." : "No active discounts or scholarships."}</p>
               )}
             </div>
           </section>
         </div>
 
-        {/* Main area */}
         <div className="lg:col-span-8 space-y-6">
-          {/* Fee summary */}
-          <section className="bg-card border border-border rounded-lg overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-              <h2 className="text-[18px] font-semibold text-foreground">Fee Summary</h2>
-              <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">CURRENCY: {cur}</span>
+          {/* Fee Summary */}
+          <section className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
+              <h2 className="font-title-sm text-title-sm text-on-surface">{isAr ? "ملخص الرسوم" : "Fee Summary"}</h2>
+              <span className="font-label-caps text-label-caps text-on-surface-variant">{isAr ? "العملة" : "CURRENCY"}: {cur}</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-muted border-b border-border">
-                    <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Fee Item</th>
-                    <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Original Amount</th>
-                    <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Discount / Scholarship</th>
-                    <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Net Amount</th>
+                  <tr className="bg-surface-container border-b border-outline-variant">
+                    <th className="px-4 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase">{isAr ? "عنصر الرسم" : "Fee Item"}</th>
+                    <th className="px-4 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase text-right">{isAr ? "المبلغ الأصلي" : "Original Amount"}</th>
+                    <th className="px-4 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase text-right">{isAr ? "الخصم / المنحة" : "Discount / Scholarship"}</th>
+                    <th className="px-4 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase text-right">{isAr ? "المبلغ الصافي" : "Net Amount"}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-outline-variant">
                   {feeRows.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="px-4 py-6 text-center text-[13px] text-muted-foreground">No fee items.</td>
+                      <td colSpan={4} className="px-4 py-6 text-center font-body-sm text-body-sm text-on-surface-variant">{isAr ? "لا توجد عناصر رسوم" : "No fee items."}</td>
                     </tr>
                   ) : (
                     feeRows.map((r, i) => (
-                      <tr key={i} className="hover:bg-muted/30">
-                        <td className="px-4 py-2 text-[13px] font-medium text-foreground">{r.label}</td>
-                        <td className="px-4 py-2 font-mono tabular-nums text-[13px] text-foreground text-right">{money(r.amount, cur)}</td>
-                        <td className="px-4 py-2 font-mono tabular-nums text-[13px] text-success text-right">{r.discount > 0 ? `-${money(r.discount, cur)}` : money(0, cur)}</td>
-                        <td className="px-4 py-2 font-mono tabular-nums text-[13px] font-semibold text-foreground text-right">{money(r.net, cur)}</td>
+                      <tr key={i} className="hover:bg-surface-container-low">
+                        <td className="px-4 py-2 font-body-sm text-body-sm font-medium text-on-surface">{r.label}</td>
+                        <td className="px-4 py-2 font-data-mono text-data-mono tabular-nums text-on-surface text-right">{money(r.amount, cur)}</td>
+                        <td className="px-4 py-2 font-data-mono text-data-mono tabular-nums text-secondary text-right">{r.discount > 0 ? `-${money(r.discount, cur)}` : money(0, cur)}</td>
+                        <td className="px-4 py-2 font-data-mono text-data-mono tabular-nums font-semibold text-on-surface text-right">{money(r.net, cur)}</td>
                       </tr>
                     ))
                   )}
                 </tbody>
                 <tfoot>
-                  <tr className="bg-muted border-t border-border">
-                    <td className="px-4 py-2.5 text-[13px] font-bold text-foreground">Total Assessed Fees</td>
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-[13px] font-bold text-foreground text-right">{money(totalFee, cur)}</td>
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-[13px] font-bold text-success text-right">-{money(totalDiscount, cur)}</td>
-                    <td className="px-4 py-2.5 font-mono tabular-nums text-[13px] font-bold text-foreground text-right">{money(netFee, cur)}</td>
+                  <tr className="bg-surface-container border-t border-outline-variant">
+                    <td className="px-4 py-2.5 font-body-sm text-body-sm font-bold text-on-surface">{isAr ? "إجمالي الرسوم المقيمة" : "Total Assessed Fees"}</td>
+                    <td className="px-4 py-2.5 font-data-mono text-data-mono tabular-nums font-bold text-on-surface text-right">{money(totalFee, cur)}</td>
+                    <td className="px-4 py-2.5 font-data-mono text-data-mono tabular-nums font-bold text-secondary text-right">-{money(totalDiscount, cur)}</td>
+                    <td className="px-4 py-2.5 font-data-mono text-data-mono tabular-nums font-bold text-on-surface text-right">{money(netFee, cur)}</td>
                   </tr>
                 </tfoot>
               </table>
             </div>
           </section>
 
-          {/* Installment schedule */}
-          <section className="bg-card border border-border rounded-lg overflow-hidden">
-            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-              <h2 className="text-[18px] font-semibold text-foreground">Installment Schedule</h2>
-              <span className="text-[13px] text-muted-foreground">{ledger.installments.length} Scheduled Installments</span>
+          {/* Payment History */}
+          <section className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
+              <h2 className="font-title-sm text-title-sm text-on-surface">{isAr ? "سجل المدفوعات" : "Payment History"}</h2>
+              <span className="font-label-caps text-label-caps text-on-surface-variant">{ledger.payments.length} {isAr ? "مدفوعات" : "Payments"}</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-muted border-b border-border">
-                    <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Installment</th>
-                    <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Due Window</th>
-                    <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Amount</th>
-                    <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Paid</th>
-                    <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Remaining</th>
-                    <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Status</th>
+                  <tr className="bg-surface-container border-b border-outline-variant">
+                    <th className="px-4 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase">{isAr ? "رقم الإيصال" : "Receipt #"}</th>
+                    <th className="px-4 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase">{isAr ? "التاريخ" : "Date"}</th>
+                    <th className="px-4 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase">{isAr ? "الطريقة" : "Method"}</th>
+                    <th className="px-4 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase">{isAr ? "مطبق على" : "Applied To"}</th>
+                    <th className="px-4 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase text-right">{isAr ? `المبلغ (${cur})` : `Amount (${cur})`}</th>
+                    <th className="px-4 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase text-right">{isAr ? "الإجراءات" : "Actions"}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
-                  {ledger.installments.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-6 text-center text-[13px] text-muted-foreground">{t("ledger.noInstallments")}</td>
-                    </tr>
+                <tbody className="divide-y divide-outline-variant">
+                  {ledger.payments.length === 0 ? (
+                    <tr><td colSpan={6} className="px-4 py-6 text-center font-body-sm text-body-sm text-on-surface-variant">{isAr ? "لا توجد مدفوعات" : "No payments yet"}</td></tr>
                   ) : (
-                    ledger.installments.map((inst: LedgerInstallment) => (
-                      <tr key={inst.no} className={inst.overdue ? "bg-destructive/5 hover:bg-destructive/10" : "hover:bg-muted/30"}>
-                        <td className="px-4 py-2 text-[13px] font-medium text-foreground">{inst.name}</td>
-                        <td className={`px-4 py-2 font-mono tabular-nums text-[13px] ${inst.overdue ? "text-destructive" : "text-muted-foreground"}`}>{inst.dueDate}</td>
-                        <td className="px-4 py-2 font-mono tabular-nums text-[13px] text-foreground text-right">{money(inst.amount, cur)}</td>
-                        <td className="px-4 py-2 font-mono tabular-nums text-[13px] text-success text-right">{money(inst.paid, cur)}</td>
-                        <td className={`px-4 py-2 font-mono tabular-nums text-[13px] font-bold text-right ${inst.remaining > 0 ? (inst.overdue ? "text-destructive" : "text-foreground") : "text-muted-foreground"}`}>{money(inst.remaining, cur)}</td>
+                    ledger.payments.map((p) => (
+                      <tr key={p.id} className="hover:bg-surface-container-low">
+                        <td className="px-4 py-2 font-data-mono text-data-mono text-on-surface">{p.ref || p.id.slice(0, 8)}</td>
+                        <td className="px-4 py-2 font-data-mono text-data-mono text-on-surface-variant whitespace-nowrap">{p.at ? formatDateTime(p.at, locale) : "—"}</td>
+                        <td className="px-4 py-2 font-body-sm text-body-sm text-on-surface">{p.method}</td>
+                        <td className="px-4 py-2 font-body-sm text-body-sm text-on-surface-variant">{p.target}</td>
+                        <td className="px-4 py-2 font-data-mono text-data-mono tabular-nums font-semibold text-on-surface text-right">{money(p.amount, p.currencyCode)}</td>
                         <td className="px-4 py-2 text-right">
-                          <InstallmentBadge status={inst.status} />
-                          {inst.remaining > 0 ? (
-                            <Button size="sm" variant="outline" className="ml-2" onClick={() => collectFor(inst.no)}>
-                              Collect
+                          <div className="inline-flex items-center gap-1">
+                            <Button size="sm" variant="outline" onClick={() => setReceipt(p)}>
+                              <Eye className="size-4" />
                             </Button>
-                          ) : null}
+                            <Button size="sm" variant="outline" onClick={() => window.open(`/print/receipt?studentId=${id}&paymentId=${p.id}`, "_blank")}>
+                              <Receipt className="size-4" />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -384,89 +409,36 @@ function StudentDetailContent() {
         </div>
       </div>
 
-      {/* Bottom tabs */}
-      <section className="bg-card border border-border rounded-lg overflow-hidden">
-        <Tabs defaultValue="payments">
-          <div className="border-b border-border px-4">
-            <TabsList className="bg-transparent h-auto p-0 gap-4">
-              <TabsTrigger value="payments" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:font-bold data-[state=active]:shadow-none px-1 py-3">Payments</TabsTrigger>
-              <TabsTrigger value="installments" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:font-bold data-[state=active]:shadow-none px-1 py-3">Installments</TabsTrigger>
-              <TabsTrigger value="year-semester" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:font-bold data-[state=active]:shadow-none px-1 py-3">Year &amp; Semester</TabsTrigger>
-              <TabsTrigger value="discounts" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:font-bold data-[state=active]:shadow-none px-1 py-3">Discounts &amp; Scholarships</TabsTrigger>
-              <TabsTrigger value="exam-eligibility" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:font-bold data-[state=active]:shadow-none px-1 py-3">Exam Eligibility</TabsTrigger>
-              <TabsTrigger value="documents" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:font-bold data-[state=active]:shadow-none px-1 py-3">Documents</TabsTrigger>
-            </TabsList>
+      {/* Exam Holds & Exceptions */}
+      {blocked && (
+        <section className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+          <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
+            <h2 className="font-title-sm text-title-sm text-on-surface">
+              {isAr ? "إيقافات Exams والاستثناءات" : "Exam Holds & Exceptions"}
+            </h2>
+            <span className="inline-flex items-center px-2 py-0.5 rounded border border-error bg-error/10 font-label-caps text-label-caps text-error">
+              {isAr ? "محجوب" : "Blocked"}
+            </span>
           </div>
-          <TabsContent value="payments" className="overflow-x-auto p-0">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-muted border-b border-border">
-                  <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Receipt #</th>
-                  <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Date</th>
-                  <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Method</th>
-                  <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Applied To</th>
-                  <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Amount ({cur})</th>
-                  <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {ledger.payments.length === 0 ? (
-                  <tr><td colSpan={6} className="px-4 py-6 text-center text-[13px] text-muted-foreground">{t("ledger.noPayments")}</td></tr>
-                ) : (
-                  ledger.payments.map((p) => (
-                    <tr key={p.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-2 font-mono tabular-nums text-[13px] font-medium text-foreground">{p.ref || p.id.slice(0, 8)}</td>
-                      <td className="px-4 py-2 font-mono tabular-nums text-[13px] text-muted-foreground whitespace-nowrap">{p.at ? formatDateTime(p.at, locale) : "—"}</td>
-                      <td className="px-4 py-2 text-[13px] text-foreground">{METHOD_KEYS[p.method] ? t(METHOD_KEYS[p.method]) : p.method}</td>
-                      <td className="px-4 py-2 text-[13px] text-muted-foreground">{p.target}</td>
-                      <td className="px-4 py-2 font-mono tabular-nums text-[13px] font-semibold text-foreground text-right">{money(p.amount, p.currencyCode)}</td>
-                      <td className="px-4 py-2 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <Button size="sm" variant="outline" onClick={() => setReceipt(p)}>View</Button>
-                          <Button size="sm" variant="outline" onClick={() => window.open(`/print/receipt?studentId=${id}&paymentId=${p.id}`, "_blank")}>Reprint</Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </TabsContent>
-          <TabsContent value="installments" className="p-4 text-[13px] text-muted-foreground">
-            Detailed installment ledger for {ledger.profile.name}. See schedule above.
-          </TabsContent>
-          <TabsContent value="year-semester" className="p-4 text-[13px] text-muted-foreground">
-            Academic Year 2024-2025 — Semester 1 (Cleared) | Semester 2 (Active, Balance: {money(totals.balance, cur)}).
-          </TabsContent>
-          <TabsContent value="discounts" className="p-4 text-[13px] text-muted-foreground">
-            {eligible.length > 0 ? eligible.map((e) => `${e.label} (${e.valueType === "PERCENTAGE" ? `${e.value}%` : money(e.value, cur)})`).join(", ") : "No active discounts."}
-          </TabsContent>
-          <TabsContent value="exam-eligibility" className="p-4 space-y-4">
-            <div className={`flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border ${blocked ? "border-destructive bg-destructive/5" : "border-success/40 bg-success/5"}`}>
+          <div className="p-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-lg border border-error bg-error/5">
               <div className="space-y-1">
-                <div className={`text-[11px] font-bold uppercase tracking-[0.05em] ${blocked ? "text-destructive" : "text-success"}`}>
-                  CURRENT STATUS: {blocked ? "BLOCKED" : "ELIGIBLE"}
+                <div className="font-label-caps text-label-caps text-error uppercase">
+                  {isAr ? "الحالة الحالية: محجوب" : "CURRENT STATUS: BLOCKED"}
                 </div>
-                <p className="text-[13px] text-foreground">
-                  <strong>Rule Applied:</strong> Students with overdue installments (&gt; 15 days past due window) are automatically blocked from sitting for Mid-Term &amp; Final Examinations.
+                <p className="font-body-sm text-body-sm text-on-surface">
+                  {isAr ? "الطلاب الذين لديهم أقساط متأخرة يتم حظرهم تلقائياً من الجلوس للامتحانات." : "Students with overdue installments are automatically blocked from sitting for Mid-Term & Final Examinations."}
                 </p>
               </div>
-              <Button size="sm" disabled={!blocked}>Grant Exam Exception</Button>
+              <Button size="sm" disabled={!blocked}>
+                {isAr ? "منح استثناء" : "Grant Exam Exception"}
+              </Button>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted border border-border text-[13px] text-muted-foreground">
-              <span className="font-medium text-foreground">Instant Academic Portal Sync:</span> Any exception granted or payment recorded updates the Academic &amp; Examination Portal in real time.
-            </div>
-            <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-2">EXCEPTION HISTORY</h3>
-              <p className="text-[13px] text-muted-foreground">No exam exceptions have been granted during 2024-2025.</p>
-            </div>
-          </TabsContent>
-          <TabsContent value="documents" className="p-4 text-[13px] text-muted-foreground">
-            Uploaded financial documents are managed in the student profile.
-          </TabsContent>
-        </Tabs>
-      </section>
+          </div>
+        </section>
+      )}
 
+      {/* Record Payment Dialog */}
       {payOpen && (
         <RecordPaymentDialog
           onCreated={async () => { setPayOpen(false); await load(); }}
@@ -475,6 +447,8 @@ function StudentDetailContent() {
           onClose={() => setPayOpen(false)}
         />
       )}
+
+      {/* Print Modals */}
       <PrintSingleReceiptModal payment={receipt} ledger={ledger} onClose={() => setReceipt(null)} />
       <PrintMasterStatementModal ledger={ledger} open={statementOpen} onClose={() => setStatementOpen(false)} />
     </div>
