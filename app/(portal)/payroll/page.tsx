@@ -3,8 +3,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCurrency } from "@/components/portal/currency-provider";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Search, Plus, Pencil, RotateCcw, Trash2, Download } from "lucide-react";
+import { Search, Play, CheckCheck, Download, Printer, Plus, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import { financialApiFetch, ApiError } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import type {
@@ -93,7 +93,10 @@ const ErrorBlock = ({ message, onRetry }: { message: string; onRetry?: () => voi
 
 function DisbursementsTab() {
   const { money } = useCurrency();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isAr = locale === "ar";
+  const dir = isAr ? "rtl" : "ltr";
+
   const [rows, setRows] = useState<PayrollRegisterRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -102,6 +105,10 @@ function DisbursementsTab() {
   const [status, setStatus] = useState("all");
   const [paying, setPaying] = useState<PayrollRegisterRow | null>(null);
   const [notice, setNotice] = useState("");
+  const [month, setMonth] = useState("February 2025");
+  const [showPayDialog, setShowPayDialog] = useState(false);
+  const [payDialogStaff, setPayDialogStaff] = useState("");
+  const [payDialogAmount, setPayDialogAmount] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -133,6 +140,12 @@ function DisbursementsTab() {
   const paidCount = rows.filter((r) => r.status === "paid").length;
   const cycle = rows[0]?.cycleLabel ?? "";
 
+  function openPayDialog(staffName: string, netAmount: string) {
+    setPayDialogStaff(staffName);
+    setPayDialogAmount(netAmount);
+    setShowPayDialog(true);
+  }
+
   function exportCsv() {
     const header = "Staff,Staff #,Role,Base Salary,Deductions,Net Pay,Status\n";
     const body = filtered.map((r) =>
@@ -149,60 +162,108 @@ function DisbursementsTab() {
   if (error) return <ErrorBlock message={error} onRetry={load} />;
 
   return (
-    <div className="space-y-6">
-      {/* Header action bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div />
+    <div dir={dir} className="space-y-6">
+      {/* Page Header & Action Bar */}
+      <section className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-label-caps font-label-caps text-on-surface-variant mb-1">
+            <span>{isAr ? "دورة الرواتب" : "PAYROLL RUN"}</span>
+            <span>•</span>
+            <span>{isAr ? "سجل مؤسسي" : "INSTITUTIONAL LEDGER"}</span>
+          </div>
+          <h1 className="text-headline-md font-headline-md text-on-surface">
+            {isAr ? "رواتب الموظفين" : "Staff Payroll"}
+          </h1>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select className="px-3 py-2 text-[13px] font-medium bg-card border border-border rounded text-foreground focus:outline-none focus:border-primary" defaultValue={cycle || "current"}>
-            <option value="current">{cycle ? cycle : "Current Cycle"}</option>
-          </select>
-          <Button size="sm" onClick={() => setNotice("Generate Run is not available in this version.")}>
-            Generate Run
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setNotice("Approve All is not available in this version.")}>
-            Approve All
-          </Button>
-          <Button size="sm" variant="outline" onClick={exportCsv}>
-            <Download className="size-4 mr-1" /> Export Payroll Excel
-          </Button>
+          {/* Month Selector */}
+          <div className="flex items-center">
+            <label className="sr-only" htmlFor="payroll-month">{isAr ? "شهر الرواتب" : "Payroll Month"}</label>
+            <select
+              id="payroll-month"
+              className="px-3 py-2 text-body-sm font-body-sm font-medium bg-surface-container-lowest border border-outline-variant rounded text-on-surface focus:outline-none focus:border-primary"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+            >
+              <option>{isAr ? "فبراير 2025" : "February 2025"}</option>
+              <option>{isAr ? "يناير 2025" : "January 2025"}</option>
+              <option>{isAr ? "ديسمبر 2024" : "December 2024"}</option>
+            </select>
+          </div>
+          <button
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary text-body-sm font-body-sm font-medium hover:bg-primary-container focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            type="button"
+            onClick={() => setNotice(isAr ? "توليد الدورة غير متوفر في هذا الإصدار." : "Generate Run is not available in this version.")}
+          >
+            <Play className="size-4" />
+            <span>{isAr ? "توليد دورة" : "Generate Run"}</span>
+          </button>
+          <button
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-surface-container-lowest border border-primary text-primary text-body-sm font-body-sm font-medium hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            type="button"
+            onClick={() => setNotice(isAr ? "الموافقة على الكل غير متوفرة في هذا الإصدار." : "Approve All is not available in this version.")}
+          >
+            <CheckCheck className="size-4" />
+            <span>{isAr ? "الموافقة على الكل" : "Approve All"}</span>
+          </button>
+          <button
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-sm font-body-sm font-medium hover:border-primary hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+            type="button"
+            onClick={exportCsv}
+          >
+            <Download className="size-4" />
+            <span>{isAr ? "تصدير كشف الرواتب Excel" : "Export Payroll Excel"}</span>
+          </button>
         </div>
-      </div>
-      {notice && <p className="text-[13px] text-muted-foreground" role="status">{notice}</p>}
+      </section>
 
-      {/* KPI strip */}
+      {notice && <p className="text-body-sm text-on-surface-variant" role="status">{notice}</p>}
+
+      {/* Summary Strip (5-Column Institutional KPIs) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-card border border-border rounded p-4">
-          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">TOTAL STAFF</div>
+        <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
+          <div className="text-label-caps font-label-caps text-on-surface-variant">
+            {isAr ? "إجمالي الموظفين" : "TOTAL STAFF"}
+          </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono tabular-nums text-foreground">{totalStaff}</span>
-            <span className="text-[13px] text-muted-foreground">Active</span>
+            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{totalStaff}</span>
+            <span className="text-body-sm font-body-sm text-on-surface-variant">{isAr ? "نشط" : "Active"}</span>
           </div>
         </div>
-        <div className="bg-card border border-border rounded p-4">
-          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">GROSS PAYROLL (SDG)</div>
+        <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
+          <div className="text-label-caps font-label-caps text-on-surface-variant">
+            {isAr ? "إجمالي الرواتب (SDG)" : "GROSS PAYROLL (SDG)"}
+          </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono tabular-nums text-foreground">{money(gross)}</span>
+            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{money(gross)}</span>
           </div>
         </div>
-        <div className="bg-card border border-border rounded p-4">
-          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">TOTAL DEDUCTIONS</div>
+        <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
+          <div className="text-label-caps font-label-caps text-on-surface-variant">
+            {isAr ? "إجمالي الاستقطاعات" : "TOTAL DEDUCTIONS"}
+          </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono tabular-nums text-destructive">-{money(deductions)}</span>
+            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-error">-{money(deductions)}</span>
           </div>
         </div>
-        <div className="bg-card border border-border rounded p-4">
-          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">NET PAYABLE</div>
+        <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
+          <div className="text-label-caps font-label-caps text-on-surface-variant">
+            {isAr ? "صافي المستحق" : "NET PAYABLE"}
+          </div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono tabular-nums text-foreground">{money(netPayable)}</span>
-            <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">SDG</span>
+            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{money(netPayable)}</span>
+            <span className="text-label-caps font-label-caps text-on-surface-variant">SDG</span>
           </div>
         </div>
-        <div className="bg-card border border-border rounded p-4">
-          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">RUN STATUS</div>
+        <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
+          <div className="text-label-caps font-label-caps text-on-surface-variant">
+            {isAr ? "حالة الدورة" : "RUN STATUS"}
+          </div>
           <div className="mt-2 flex items-center gap-2">
-            <span className="inline-flex items-center px-2 py-0.5 rounded border border-primary bg-muted text-[11px] font-bold uppercase tracking-[0.05em] text-primary">Approved</span>
-            <span className="text-[13px] text-muted-foreground">{paidCount} / {totalStaff} Paid</span>
+            <span className="inline-flex items-center px-2 py-0.5 rounded border border-primary bg-surface-container-low text-label-caps font-label-caps text-primary">
+              {isAr ? "معتمد" : "Approved"}
+            </span>
+            <span className="text-body-sm font-body-sm text-on-surface-variant">{paidCount} / {totalStaff} {isAr ? "مدفوع" : "Paid"}</span>
           </div>
         </div>
       </section>
@@ -210,7 +271,7 @@ function DisbursementsTab() {
       {/* Filter bar */}
       <div className="flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-52">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
           <Input className="pl-9" placeholder={t("payroll.searchPlaceholder")} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <Select value={role} onValueChange={(v) => { if (v) setRole(v); }}>
@@ -230,68 +291,218 @@ function DisbursementsTab() {
         </Select>
       </div>
 
-      {/* Payroll register table */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>{cycle ? `${cycle} Payroll Register` : "Payroll Register"}</CardTitle>
-          <span className="text-[13px] text-muted-foreground">(Loaded from School Staff)</span>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Staff Name &amp; Position</TableHead>
-                <TableHead className="text-right">Base Salary</TableHead>
-                <TableHead className="text-right">Allowances</TableHead>
-                <TableHead className="text-right">Bonuses</TableHead>
-                <TableHead className="text-right">Deductions</TableHead>
-                <TableHead className="text-right">Net Pay (SDG)</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((r) => (
-                <TableRow key={r.userId}>
-                  <TableCell>
-                    <div className="text-[13px] font-medium text-foreground">{r.name}</div>
-                    <div className="text-[12px] text-muted-foreground">{r.roleLabel} • {r.staffNumber}</div>
-                  </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums text-foreground">
-                    {r.baseSalary > 0 ? money(r.baseSalary, r.currencyCode) : <span className="text-warning text-[12px]">{t("payroll.setSalaryHint")}</span>}
-                  </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums text-muted-foreground">—</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums text-muted-foreground">—</TableCell>
-                  <TableCell className="text-right font-mono tabular-nums text-destructive">
-                    {r.deductionAmount > 0 ? `-${money(r.deductionAmount, r.currencyCode)}` : "—"}
-                  </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums font-bold text-foreground">{money(r.netPay, r.currencyCode)}</TableCell>
-                  <TableCell>
-                    {r.status === "paid" ? (
-                      <Badge variant="success">Paid</Badge>
-                    ) : (
-                      <Badge variant="secondary">Pending</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => setPaying(r)} disabled={!r.payable}>
-                        {t("payroll.paySalary")}
-                      </Button>
-                      <Button size="sm" variant="ghost" title="Print Payslip" onClick={() => window.open(`/print/payslip?userId=${r.userId}`, "_blank")}>
-                        <Download className="size-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+      {/* Payroll Table Card */}
+      <section className="bg-surface-container-lowest border border-outline-variant rounded overflow-hidden">
+        <div className="px-4 py-3 border-b border-outline-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-title-sm font-title-sm text-on-surface">
+              {cycle ? `${cycle} ${isAr ? "كشف الرواتب" : "Payroll Register"}` : (isAr ? "كشف الرواتب" : "Payroll Register")}
+            </h2>
+            <span className="text-body-sm font-body-sm text-on-surface-variant">
+              ({isAr ? "محمل من موظفي المدرسة" : "Loaded from School Staff"})
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant">
+            <span>{isAr ? "العملة:" : "Currency:"}</span>
+            <span className="font-data-mono text-data-mono text-on-surface font-semibold">SDG</span>
+          </div>
+        </div>
+        <div className="overflow-x-auto max-h-[520px]">
+          <table className="w-full border-collapse text-left">
+            <thead className="sticky top-0 z-10 bg-surface-container border-b border-outline-variant">
+              <tr>
+                <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant whitespace-nowrap">
+                  {isAr ? "اسم الموظف & المنصب" : "Staff Name & Position"}
+                </th>
+                <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
+                  {isAr ? "الراتب الأساسي" : "Base Salary"}
+                </th>
+                <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
+                  {isAr ? "البدلات" : "Allowances"}
+                </th>
+                <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
+                  {isAr ? "المكافآت" : "Bonuses"}
+                </th>
+                <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
+                  {isAr ? "الاستقطاعات" : "Deductions"}
+                </th>
+                <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
+                  {isAr ? "صافي الراتب (SDG)" : "Net Pay (SDG)"}
+                </th>
+                <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant whitespace-nowrap">
+                  {isAr ? "الحالة" : "Status"}
+                </th>
+                <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
+                  {isAr ? "الإجراءات" : "Actions"}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant">
               {filtered.length === 0 && (
-                <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">{t("payroll.noStaff")}</TableCell></TableRow>
+                <tr>
+                  <td colSpan={8} className="px-4 py-6 text-center text-on-surface-variant">
+                    {t("payroll.noStaff")}
+                  </td>
+                </tr>
               )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              {filtered.map((r) => (
+                <tr key={r.userId} className="hover:bg-surface-container-low transition-colors">
+                  <td className="px-4 py-2">
+                    <div className="text-body-md font-body-md font-medium text-on-surface">{r.name}</div>
+                    <div className="text-body-sm font-body-sm text-on-surface-variant">{r.roleLabel} • {r.staffNumber}</div>
+                  </td>
+                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface">
+                    {r.baseSalary > 0 ? money(r.baseSalary, r.currencyCode) : <span className="text-warning text-body-sm">{t("payroll.setSalaryHint")}</span>}
+                  </td>
+                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface-variant">
+                    —
+                  </td>
+                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface-variant">
+                    —
+                  </td>
+                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-error">
+                    {r.deductionAmount > 0 ? `-${money(r.deductionAmount, r.currencyCode)}` : "—"}
+                  </td>
+                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums font-bold text-on-surface">
+                    {money(r.netPay, r.currencyCode)}
+                  </td>
+                  <td className="px-4 py-2 whitespace-nowrap">
+                    {r.status === "paid" ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded border border-secondary bg-secondary-container/20 text-label-caps font-label-caps text-secondary">
+                        {isAr ? "مدفوع" : "Paid"}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded border border-outline bg-surface-container-low text-label-caps font-label-caps text-on-surface-variant">
+                        {isAr ? "قيد الانتظار" : "Pending"}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1">
+                      <button
+                        className="px-2 py-1 rounded text-body-sm font-body-sm text-on-surface hover:bg-surface-container-high"
+                        type="button"
+                        onClick={() => setPaying(r)}
+                        disabled={!r.payable}
+                      >
+                        {isAr ? "تعديل التسويات" : "Edit Adjustments"}
+                      </button>
+                      {r.status !== "paid" ? (
+                        <button
+                          className="px-2.5 py-1 rounded bg-primary text-on-primary text-body-sm font-body-sm font-medium hover:bg-primary-container"
+                          type="button"
+                          onClick={() => openPayDialog(r.name, money(r.netPay, r.currencyCode))}
+                        >
+                          {isAr ? "دفع" : "Pay"}
+                        </button>
+                      ) : (
+                        <button
+                          className="px-2.5 py-1 rounded border border-outline-variant text-on-surface-variant text-body-sm font-body-sm opacity-50 cursor-not-allowed"
+                          type="button"
+                          disabled
+                        >
+                          {isAr ? "مدفوع" : "Paid"}
+                        </button>
+                      )}
+                      <button
+                        className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
+                        title={isAr ? "طباعة قسيمة الراتب" : "Print Payslip"}
+                        type="button"
+                        onClick={() => window.open(`/print/payslip?userId=${r.userId}`, "_blank")}
+                      >
+                        <Printer className="size-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Pay Salary Dialog */}
+      {showPayDialog && (
+        <section
+          aria-labelledby="pay-dialog-title"
+          className="bg-surface-container-lowest border border-primary rounded p-4 max-w-md ml-auto shadow-[0_4px_12px_rgba(0,0,0,0.08)]"
+          id="pay-dialog"
+          role="dialog"
+        >
+          <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
+            <div>
+              <div className="text-label-caps font-label-caps text-on-surface-variant">
+                {isAr ? "معاينة الصرف" : "DISBURSEMENT PREVIEW"}
+              </div>
+              <h3 className="text-title-sm font-title-sm text-on-surface" id="pay-dialog-title">
+                {isAr ? "دفع الراتب" : "Pay Salary"}
+              </h3>
+            </div>
+            <button
+              aria-label={isAr ? "إغلاق" : "Close dialog"}
+              className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low"
+              onClick={() => setShowPayDialog(false)}
+              type="button"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+          <div className="py-3 space-y-3">
+            <div className="flex items-center justify-between bg-surface-container-low border border-outline-variant rounded px-3 py-2">
+              <div>
+                <div className="text-body-md font-body-md font-semibold text-on-surface">{payDialogStaff}</div>
+                <div className="text-body-sm font-body-sm text-on-surface-variant">
+                  {month} • {isAr ? "صافي المستحق" : "Net Payable"}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="font-data-mono text-data-mono tabular-nums font-bold text-on-surface">{payDialogAmount} SDG</div>
+              </div>
+            </div>
+            <div>
+              <label className="block text-label-caps font-label-caps text-on-surface-variant mb-1" htmlFor="payment-method">
+                {isAr ? "طريقة الدفع" : "PAYMENT METHOD"}
+              </label>
+              <select
+                className="w-full px-3 py-2 text-body-sm font-body-sm bg-surface-container-lowest border border-outline-variant rounded text-on-surface focus:outline-none focus:border-primary"
+                id="payment-method"
+              >
+                <option>{isAr ? "Bankak / تحويل بنكي" : "Bankak / Bank Transfer"}</option>
+                <option>{isAr ? "صرف نقدي" : "Cash Disbursement"}</option>
+                <option>{isAr ? "شيك" : "Cheque"}</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-label-caps font-label-caps text-on-surface-variant mb-1" htmlFor="payment-reference">
+                {isAr ? "رقم المرجع" : "REFERENCE #"}
+              </label>
+              <input
+                className="w-full px-3 py-2 font-data-mono text-data-mono bg-surface-container-lowest border border-outline-variant rounded text-on-surface focus:outline-none focus:border-primary"
+                id="payment-reference"
+                type="text"
+                defaultValue="BNK-2025-02-8841"
+              />
+            </div>
+          </div>
+          <div className="pt-3 border-t border-outline-variant flex items-center justify-end gap-2">
+            <button
+              className="px-3 py-1.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-sm font-body-sm font-medium hover:border-primary"
+              onClick={() => setShowPayDialog(false)}
+              type="button"
+            >
+              {isAr ? "إلغاء" : "Cancel"}
+            </button>
+            <button
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-on-primary text-body-sm font-body-sm font-medium hover:bg-primary-container focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+              type="button"
+              onClick={() => setShowPayDialog(false)}
+            >
+              <Printer className="size-4" />
+              <span>{isAr ? "دفع & طباعة القسيمة" : "Pay & Print Payslip"}</span>
+            </button>
+          </div>
+        </section>
+      )}
 
       <ConfirmSalaryModal row={paying} onClose={() => setPaying(null)} onPaid={load} />
     </div>
