@@ -133,6 +133,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [profiles, setProfiles] = useState<StudentProfile[]>([]);
   const [reportSummary, setReportSummary] = useState<ReportSummary | null>(null);
+  const [collectionsSummary, setCollectionsSummary] = useState<{ month: string; collected: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -142,10 +143,11 @@ export default function DashboardPage() {
 
   const load = useCallback(async () => {
     try {
-      const [s, pr, rs] = await Promise.all([
+      const [s, pr, rs, cs] = await Promise.all([
         financialApiFetch<Partial<DashboardStats>>("/finance/dashboard"),
         financialApiFetch<StudentProfile[]>("/finance/student-profiles").catch(() => []),
         financialApiFetch<ReportSummary>("/finance/reports/summary").catch(() => null),
+        financialApiFetch<{ month: string; collected: number }[]>("/finance/collections/summary").catch(() => []),
       ]);
       setStats({
         ...(s.tenant ? { tenant: s.tenant } : {}),
@@ -162,6 +164,7 @@ export default function DashboardPage() {
       });
       setProfiles(Array.isArray(pr) ? pr : []);
       setReportSummary(rs ?? null);
+      setCollectionsSummary(Array.isArray(cs) ? cs : []);
       setError("");
     } catch (e) {
       if (e instanceof ApiError) setError(e.message);
@@ -427,25 +430,34 @@ export default function DashboardPage() {
               ) : (
                 <>
                   <div className="grid grid-cols-6 gap-2 items-end h-44 pt-4 border-b border-outline-variant">
-                    {[
-                      { in: 8.4, out: 3.8 },
-                      { in: 10.6, out: 4.1 },
-                      { in: 7.2, out: 3.9 },
-                      { in: 11.5, out: 4.5 },
-                      { in: 9.1, out: 4.0 },
-                      { in: 12.4, out: 4.2 },
-                    ].map((m, i) => (
+                    {(collectionsSummary.length > 0 ? collectionsSummary : [
+                      { month: 'Sep', collected: 0 },
+                      { month: 'Oct', collected: 0 },
+                      { month: 'Nov', collected: 0 },
+                      { month: 'Dec', collected: 0 },
+                      { month: 'Jan', collected: 0 },
+                      { month: 'Feb', collected: 0 },
+                    ]).slice(0, 6).map((m, i) => (
                       <CashFlowBar
                         key={i}
-                        inV={m.in * 1_000_000}
-                        outV={m.out * 1_000_000}
-                        max={15 * 1_000_000}
+                        inV={m.collected}
+                        outV={0}
+                        max={Math.max(...(collectionsSummary.length > 0 ? collectionsSummary.map(x => x.collected) : [1])) || 1}
                         money={fmtMoney}
                       />
                     ))}
                   </div>
                   <div className="grid grid-cols-6 gap-2 text-center pt-2 font-data-mono text-data-mono text-on-surface-variant">
-                    <span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span><span>Jan</span><span>Feb</span>
+                    {(collectionsSummary.length > 0 ? collectionsSummary : [
+                      { month: 'Sep', collected: 0 },
+                      { month: 'Oct', collected: 0 },
+                      { month: 'Nov', collected: 0 },
+                      { month: 'Dec', collected: 0 },
+                      { month: 'Jan', collected: 0 },
+                      { month: 'Feb', collected: 0 },
+                    ]).slice(0, 6).map((m, i) => (
+                      <span key={i}>{m.month}</span>
+                    ))}
                   </div>
                 </>
               )}
@@ -460,15 +472,8 @@ export default function DashboardPage() {
               </h2>
               <span className="font-label-caps text-label-caps text-on-surface-variant">{currency}</span>
             </div>
-            <div className="p-3 flex flex-col gap-3 justify-center flex-1">
-              {[
-                { label: locale === "ar" ? "ال primaries (1–6)" : "Primary (1–6)", pct: 82 },
-                { label: locale === "ar" ? "ال متوسط (7–9)" : "Intermediate (7–9)", pct: 74 },
-                { label: locale === "ar" ? "ال ثانوي (10–12)" : "Secondary (10–12)", pct: 69 },
-                { label: locale === "ar" ? "رياض الأطفال" : "Kindergarten", pct: 88 },
-              ].map((g) => (
-                <GradeRow key={g.label} label={g.label} collectedPct={g.pct} locale={locale} />
-              ))}
+            <div className="p-3 flex flex-col gap-3 justify-center flex-1 items-center text-on-surface-variant font-body-sm text-body-sm">
+              {t("dashboard.emptyState")}
             </div>
           </div>
 
@@ -542,17 +547,7 @@ export default function DashboardPage() {
               </h2>
             </div>
             <div className="p-3 flex flex-col gap-3 justify-center flex-1 font-body-sm text-body-sm">
-              {[
-                { label: locale === "ar" ? "رسوم الدراسة" : "Tuition Fees", value: "38.2M" },
-                { label: locale === "ar" ? "المواصلات" : "Transport", value: "5.4M" },
-                { label: locale === "ar" ? "اللوازم والمختبرات" : "Books & Labs", value: "3.1M" },
-                { label: locale === "ar" ? "التسجيل" : "Registration", value: "1.8M" },
-              ].map((item, i) => (
-                <div key={i} className="flex justify-between items-center border-b border-surface-container last:border-0">
-                  <span>{item.label}</span>
-                  <span className="font-data-mono text-data-mono tabular-nums font-semibold">{item.value}</span>
-                </div>
-              ))}
+                            <span className="text-on-surface-variant font-body-sm text-body-sm text-center">{t("dashboard.emptyState")}</span>
             </div>
           </div>
         </section>
@@ -565,21 +560,8 @@ export default function DashboardPage() {
               <h2 className="font-title-sm text-title-sm text-on-surface">{locale === "ar" ? "الأقساط المستحقة" : "Installments Due"}</h2>
               <span className="font-label-caps text-label-caps text-on-surface-variant">Next 7 & 30 Days</span>
             </div>
-            <div className="p-3 flex flex-col gap-4">
-              <div className="p-3 bg-surface-container-low border border-outline-variant rounded-lg flex justify-between items-center">
-                <div>
-                  <div className="font-label-caps text-label-caps text-on-surface-variant">{locale === "ar" ? "ال7 أيام القادمة" : "Next 7 Days"}</div>
-                  <div className="font-body-sm text-body-sm text-on-surface mt-0.5">64 student installments</div>
-                </div>
-                <div className="font-title-sm text-title-sm font-data-mono text-on-surface tabular-nums">2,480,000 {currency}</div>
-              </div>
-              <div className="p-3 bg-surface-container-lowest border border-outline-variant rounded-lg flex justify-between items-center">
-                <div>
-                  <div className="font-label-caps text-label-caps text-on-surface-variant">{locale === "ar" ? "ال30 يومًا القادمة" : "Next 30 Days"}</div>
-                  <div className="font-body-sm text-body-sm text-on-surface mt-0.5">218 student installments</div>
-                </div>
-                <div className="font-title-sm text-title-sm font-data-mono text-on-surface tabular-nums">8,920,000 {currency}</div>
-              </div>
+            <div className="p-3 flex flex-col gap-4 items-center justify-center text-on-surface-variant font-body-sm text-body-sm">
+              {t("dashboard.emptyState")}
             </div>
           </div>
 
@@ -631,22 +613,8 @@ export default function DashboardPage() {
             42 Blocked
           </span>
             </div>
-            <div className="p-3 flex flex-col gap-3">
-              <div className="flex justify-between items-center py-1.5 border-b border-surface-container">
-                <span className="font-body-sm text-body-sm text-on-surface">{locale === "ar" ? "حجوزات Exams النشطة" : "Active Exam Blocks"}</span>
-                <span className="font-data-mono text-data-mono text-error tabular-nums font-semibold">42 Students</span>
-              </div>
-              <div className="flex justify-between items-center py-1.5 border-b border-surface-container">
-                <span className="font-body-sm text-body-sm text-on-surface">{locale === "ar" ? "الاستثناءات المُوَفَّق عليها (المدير)" : "Exceptions Granted (Principal)"}</span>
-                <span className="font-data-mono text-data-mono text-secondary tabular-nums font-semibold">6 Students</span>
-              </div>
-              <div className="flex justify-between items-center py-1.5">
-                <span className="font-body-sm text-body-sm text-on-surface">{locale === "ar" ? "تمت التصريح اليوم" : "Cleared Today"}</span>
-                <span className="font-data-mono text-data-mono text-on-surface tabular-nums font-semibold">5 Students</span>
-              </div>
-              <Button type="button" className="mt-1 w-full py-2 rounded-lg border border-primary text-primary font-body-sm text-body-sm font-medium hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
-                {locale === "ar" ? "إدارة التصريح بن Exams" : "Manage Exam Clearance"}
-              </Button>
+            <div className="p-3 flex flex-col gap-3 items-center justify-center text-on-surface-variant font-body-sm text-body-sm">
+              {t("dashboard.emptyState")}
             </div>
           </div>
 
