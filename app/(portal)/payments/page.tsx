@@ -1,27 +1,23 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useCurrency } from "@/components/portal/currency-provider";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { financialApiFetch, ApiError } from "@/lib/api/client";
 import type { Payment } from "@/lib/api/types";
 import { useFinanceRealtimeEvent } from "@/lib/realtime/socket";
-import { RecordPaymentDialog, LEVEL_LABELS, GRADE_INT_LABELS } from "@/components/finance/record-payment-dialog";
+import { RecordPaymentDialog } from "@/components/finance/record-payment-dialog";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import type { MessageKey } from "@/lib/i18n/locale-provider";
-import { CheckCircle, Printer, ChevronRight } from "lucide-react";
+import { Printer, ChevronRight, Download, Lock } from "lucide-react";
 
 const METHOD_LABELS: Record<string, MessageKey> = {
   cash: "payments.methodCash", bankak: "payments.methodBankak", fawry: "payments.methodFawry", okash: "payments.methodOkash", al_mashriq: "payments.methodAlMashriq",
@@ -32,101 +28,64 @@ function methodLabel(mt: string, t: (k: MessageKey) => string): string {
   return key ? t(key) : mt;
 }
 
+function StatusBadge({ status }: { status?: string }) {
+  if (status === "paid_in_full") return <Badge variant="success">Valid</Badge>;
+  if (status === "overdue") return <Badge variant="destructive">Overdue</Badge>;
+  return <Badge variant="secondary">Valid</Badge>;
+}
+
 export default function PaymentsPage() {
-  const { t } = useI18n();
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t("payments.title")}</h1>
-      <Tabs defaultValue="all" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="all">{t("payments.tabAll")}</TabsTrigger>
-          <TabsTrigger value="verification">{t("payments.tabVerification")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="all"><AllPaymentsTab /></TabsContent>
-        <TabsContent value="verification"><VerificationTab /></TabsContent>
-      </Tabs>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Payments and Collection</h1>
+          <p className="text-[13px] text-muted-foreground mt-1">
+            Record student fee collections, issue official receipts, and reconcile daily cash drawers.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => {
+            const csv = "Receipt #,Date,Student,Amount (SDG),Method,Status\n";
+            const blob = new Blob([csv], { type: "text/csv" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = "payments.csv"; a.click();
+            URL.revokeObjectURL(url);
+          }}>
+            <Download className="size-4" /> Export CSV
+          </Button>
+        </div>
+      </div>
+      <PaymentsContent />
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Status + label helpers
-// ---------------------------------------------------------------------------
-
-function StatusBadge({ status, daysLate }: { status?: string; daysLate?: number }) {
-  const { t } = useI18n();
-  if (status === "paid_in_full") return <Badge variant="success">{t("payments.statusPaidInFull")}</Badge>;
-  if (status === "overdue") return <Badge variant="destructive">{t("payments.statusOverdue")}{daysLate ? t("payments.daysLate", { days: String(daysLate) }) : ""}</Badge>;
-  if (status === "partial") return <Badge variant="warning">{t("payments.statusPartial")}</Badge>;
-  return <Badge variant="info">{t("payments.statusOnTrack")}</Badge>;
-}
-
-function EffectBadge({ eff }: { eff: NonNullable<Payment["installmentEffect"]> }) {
-  const { t } = useI18n();
-  const label = eff.isOpening && eff.isFinal ? t("payments.effectFull")
-    : eff.isFinal ? t("payments.effectFinal")
-    : eff.isOpening ? t("payments.effectOpening")
-    : t("payments.effectPart");
-  const cls =
-    eff.isOpening && eff.isFinal || eff.isFinal
-      ? "bg-success-surface text-success"
-      : eff.isOpening
-        ? "bg-info-surface text-info"
-        : "bg-warning-surface text-warning";
-  return <Badge className={cls}>{label}</Badge>;
-}
-
-// Two-tone bar: cumulative paid as the track fill, this payment's slice overlaid.
-function EffectBar({ before, after, total }: { before: number; after: number; total: number }) {
-  const pct = (v: number) => (total > 0 ? Math.min(100, Math.max(0, (v / total) * 100)) : 0);
-  return (
-    <div className="relative h-1 w-full overflow-hidden rounded-full bg-muted">
-      <div className="absolute inset-y-0 left-0 bg-primary/40" style={{ width: `${pct(after)}%` }} />
-      <div
-        className="absolute inset-y-0 bg-primary"
-        style={{ left: `${pct(before)}%`, width: `${Math.max(0, pct(after) - pct(before))}%` }}
-      />
-    </div>
-  );
-}
-
-function AllocationBadge({ kind, target, isFinal }: { kind?: string; target?: string; isFinal?: boolean }) {
-  const { t } = useI18n();
-  const cls =
-    kind === "lump_sum" ? "bg-primary text-primary-foreground"
-    : kind === "registration" ? "bg-secondary text-secondary-foreground"
-    : "bg-info-surface text-info";
-  return (
-    <Badge variant="outline" className={cls}>
-      {target ?? t("payments.allocLumpSum")}{isFinal ? t("payments.allocFinal") : ""}
-    </Badge>
-  );
-}
-
-
-// ---------------------------------------------------------------------------
-// All payments ledger
-// ---------------------------------------------------------------------------
-
-function AllPaymentsTab() {
+function PaymentsContent() {
   const { money } = useCurrency();
   const { t, locale } = useI18n();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<Payment | null>(null);
-  const [audit, setAudit] = useState<Payment | null>(null);
+  const [tab, setTab] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [methodFilter, setMethodFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [countedCash, setCountedCash] = useState("");
+  const [closingOpen, setClosingOpen] = useState(false);
+  const [todayStr, setTodayStr] = useState("");
+  useEffect(() => { setTodayStr(new Date().toLocaleDateString()); }, []);
 
-  // t/locale are stable per language; the ledger loads once per mount.
   const load = useCallback(async () => {
     try {
       const data = await financialApiFetch<Payment[]>("/finance/payments");
-      setPayments(data);
+      setPayments(Array.isArray(data) ? data : []);
       setError("");
     } catch (e) {
       if (e instanceof ApiError) setError(e.message);
     } finally { setLoading(false); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -136,277 +95,257 @@ function AllPaymentsTab() {
     onReconnect: () => load(),
   });
 
-  if (loading) return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>;
-  if (error && payments.length === 0) return <div className="text-center py-12"><p className="text-destructive text-sm">{error}</p></div>;
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return payments.filter((p) => {
+      if (statusFilter !== "all") {
+        const s = p.status === "paid_in_full" ? "Valid" : "Voided";
+        if (s !== statusFilter) return false;
+      }
+      if (methodFilter !== "all" && p.method !== methodFilter) return false;
+      if (q && !`${p.reference ?? ""} ${p.studentName} ${p.grade ?? ""}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [payments, statusFilter, methodFilter, search]);
 
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>{t("payments.ledgerCard")}</CardTitle>
-        <RecordPaymentDialog onCreated={load} />
-      </CardHeader>
-      <CardContent>
-        {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
-        {payments.length === 0 ? (
-          <div className="text-center py-12"><p className="text-sm text-muted-foreground">{t("payments.none")}</p></div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("payments.colStudent")}</TableHead>
-                <TableHead>{t("payments.colAllocation")}</TableHead>
-                <TableHead>{t("payments.colThisPayment")}</TableHead>
-                <TableHead>{t("payments.colPaidToDate")}</TableHead>
-                <TableHead>{t("payments.colStatus")}</TableHead>
-                <TableHead>{t("payments.colBalance")}</TableHead>
-                <TableHead className="text-right">{t("payments.colActions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {payments.map((p) => {
-                const prog = p.installmentProgress;
-                const eff = p.installmentEffect;
-                return (
-                  <TableRow key={p.id}>
-                    <TableCell>
-                      <div className="font-medium">{p.studentName}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {[LEVEL_LABELS[p.educationLevel || ""], p.grade != null ? `Grade ${GRADE_INT_LABELS[p.grade] ?? p.grade}` : null, p.className]
-                          .filter(Boolean).join(" • ") || "—"}
-                      </div>
-                      <div className="text-xs text-muted-foreground tabular-nums">
-                        {formatDate(p.paidAt, locale)}
-                      </div>
-                    </TableCell>
-                    <TableCell><AllocationBadge kind={p.allocationKind} target={p.allocationTarget} isFinal={p.isFinalPaymentOnInstallment} /></TableCell>
-                    <TableCell>
-                      <div className="font-medium text-success tabular-nums">{money(p.amount, p.currencyCode)}</div>
-                      <div className="text-xs text-muted-foreground">{methodLabel(p.method, t)}{p.reference ? ` • ${p.reference}` : ""}</div>
-                      {eff && <div className="mt-1"><EffectBadge eff={eff} /></div>}
-                    </TableCell>
-                    <TableCell className="min-w-[140px]">
-                      {eff && prog ? (
-                        <>
-                          <EffectBar before={eff.amountBefore} after={eff.amountAfter} total={prog.invoiceAmount} />
-                          <div className="text-xs text-muted-foreground tabular-nums mt-1">
-                            {money(prog.amountPaidToDate, p.currencyCode)} / {money(prog.invoiceAmount, p.currencyCode)}
-                          </div>
-                        </>
-                      ) : prog ? (
-                        <>
-                          <Progress value={prog.percent} className="mb-1" />
-                          <div className="text-xs text-muted-foreground tabular-nums">
-                            {money(prog.amountPaidToDate, p.currencyCode)} / {money(prog.invoiceAmount, p.currencyCode)}
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <Progress value={p.progress ?? 0} className="mb-1" />
-                          <div className="text-xs text-muted-foreground tabular-nums">
-                            {t("payments.totalPaidOf", { paid: money((p.totalFee ?? 0) - (p.balance ?? 0), p.currencyCode), total: money(p.totalFee ?? 0, p.currencyCode) })}
-                          </div>
-                        </>
-                      )}
-                    </TableCell>
-                    <TableCell><StatusBadge status={p.status} daysLate={p.daysLate} /></TableCell>
-                    <TableCell className="tabular-nums">{money(p.balance ?? 0, p.currencyCode)}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => setReceipt(p)} title={t("payments.titlePrintReceipt")}>
-                          <Printer className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => setAudit(p)} title={t("payments.titleBreakdown")}>
-                          <ChevronRight className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
+  const [todayIso, setTodayIso] = useState("");
+  useEffect(() => { setTodayIso(new Date().toISOString().slice(0, 10)); }, []);
 
-      <ReceiptDialog payment={receipt} onClose={() => setReceipt(null)} />
-      <AuditDialog payment={audit} onClose={() => setAudit(null)} />
-    </Card>
-  );
-}
+  const todayTotal = useMemo(() => {
+    if (!todayIso) return 0;
+    return payments
+      .filter((p) => (p.paidAt ?? "").slice(0, 10) === todayIso)
+      .reduce((a, p) => a + (p.amount || 0), 0);
+  }, [payments, todayIso]);
 
-// ---------------------------------------------------------------------------
-// Receipt + audit dialogs
-// ---------------------------------------------------------------------------
+  const expectedCash = todayTotal;
+  const counted = parseFloat(countedCash) || 0;
+  const diff = counted - expectedCash;
 
-function ReceiptDialog({ payment, onClose }: { payment: Payment | null; onClose: () => void }) {
-  const { money } = useCurrency();
-  const { t, locale } = useI18n();
-  const [downloading, setDownloading] = useState(false);
-  const [dlError, setDlError] = useState("");
+  const totalValid = filtered.reduce((a, p) => a + (p.amount || 0), 0);
 
-  async function downloadReceipt() {
-    if (!payment) return;
-    setDownloading(true); setDlError("");
-    try {
-      const res = await fetch(`/api/backend/finance/payments/${payment.id}/receipt`, {
-        credentials: "include",
-        cache: "no-store",
-      });
-      if (!res.ok) throw new Error(`Receipt download failed: ${res.status}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `receipt-${payment.id}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      setDlError(e instanceof Error ? e.message : t("payments.downloadError"));
-    } finally { setDownloading(false); }
+  function resetFilters() {
+    setStatusFilter("all");
+    setMethodFilter("all");
+    setSearch("");
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-64" />
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <Skeleton className="xl:col-span-8 h-48 rounded-lg" />
+          <Skeleton className="xl:col-span-4 h-48 rounded-lg" />
+        </div>
+        <Skeleton className="h-64 w-full rounded-lg" />
+      </div>
+    );
   }
 
   return (
-    <Dialog open={!!payment} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader><DialogTitle>{t("payments.receiptTitle")}</DialogTitle></DialogHeader>
-        {payment && (
-          <div className="space-y-2 text-sm" id="receipt-body">
-            <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fStudent")}</span><span className="font-medium">{payment.studentName}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fPaymentDate")}</span><span>{formatDateTime(payment.paidAt, locale)}</span></div>
-            {payment.createdAt && (
-              <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fReceiptIssued")}</span><span>{formatDateTime(payment.createdAt, locale)}</span></div>
-            )}
-            <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fAllocation")}</span><span>{payment.allocationTarget}{payment.isFinalPaymentOnInstallment ? t("payments.allocFinal") : ""}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fMethod")}</span><span>{methodLabel(payment.method, t)}</span></div>
-            {payment.reference && <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fRef")}</span><span>{payment.reference}</span></div>}
-            <div className="flex justify-between border-t pt-2 text-base font-semibold">
-              <span>{t("payments.fAmount")}</span><span className="tabular-nums">{money(payment.amount, payment.currencyCode)}</span>
+    <div className="space-y-6">
+      {/* Top section: Quick Payment Panel + Daily Cash Closing */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        {/* Quick Payment Panel */}
+        <div className="xl:col-span-8 bg-card border border-border rounded-lg flex flex-col">
+          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-foreground">Quick Payment Panel</span>
             </div>
-            {dlError && <p className="text-sm text-destructive">{dlError}</p>}
-            <Button className="w-full mt-2" onClick={downloadReceipt} disabled={downloading}>
-              <Printer className="h-4 w-4 mr-1" />{downloading ? t("payments.preparing") : t("payments.btnPdf")}
+            <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Instant Receipting</span>
+          </div>
+          <div className="p-4">
+            <p className="text-[13px] text-muted-foreground mb-3">
+              Use the record payment dialog to search a student, enter amount, method, and fee item, then save and print.
+            </p>
+            <RecordPaymentDialog onCreated={load} triggerLabel="Save & Print" />
+          </div>
+        </div>
+
+        {/* Daily Cash Closing */}
+        <div className="xl:col-span-4 bg-card border border-border rounded-lg flex flex-col justify-between">
+          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+            <span className="font-semibold text-foreground">Daily Cash Closing</span>
+            <span className="font-mono tabular-nums text-[13px] text-muted-foreground">{todayStr}</span>
+          </div>
+          <div className="p-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] text-muted-foreground">Expected Cash</span>
+              <span className="font-mono tabular-nums font-semibold text-foreground">{money(expectedCash)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <label className="text-[13px] text-muted-foreground shrink-0" htmlFor="counted-cash">Counted Cash</label>
+              <Input
+                id="counted-cash"
+                type="number"
+                step="0.01"
+                value={countedCash}
+                onChange={(e) => setCountedCash(e.target.value)}
+                className="w-40 text-right font-mono tabular-nums"
+              />
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-border">
+              <span className="text-[13px] font-semibold text-foreground">Difference</span>
+              <span className={`font-mono tabular-nums font-bold ${diff === 0 ? "text-success" : "text-destructive"}`}>
+                {diff > 0 ? "+" : ""}{money(diff)}
+              </span>
+            </div>
+            <Button
+              className="mt-1 w-full"
+              variant="outline"
+              onClick={() => setClosingOpen(true)}
+            >
+              <Lock className="size-4" /> Close Day
             </Button>
           </div>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
+        </div>
+      </section>
 
-function AuditDialog({ payment, onClose }: { payment: Payment | null; onClose: () => void }) {
-  const { money } = useCurrency();
-  const { t } = useI18n();
-  return (
-    <Dialog open={!!payment} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>{t("payments.auditTitle")}</DialogTitle></DialogHeader>
-        {payment && (
-          <div className="space-y-2 text-sm">
-            <div className="font-medium">{payment.studentName}</div>
-            <div className="text-xs text-muted-foreground">
-              {[LEVEL_LABELS[payment.educationLevel || ""], payment.grade != null ? `Grade ${GRADE_INT_LABELS[payment.grade] ?? payment.grade}` : null, payment.className]
-                .filter(Boolean).join(" • ")}
-            </div>
-            <div className="rounded-md border p-3 space-y-1">
-              <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fTotalFee")}</span><span className="tabular-nums">{money(payment.totalFee ?? 0)}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fThisPayment")}</span><span className="tabular-nums text-success">{money(payment.amount)}</span></div>
-              {payment.installmentEffect && payment.installmentProgress ? (
-                <>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">{t("payments.fEffect")}</span>
-                    <EffectBadge eff={payment.installmentEffect} />
-                  </div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fPaidBefore")}</span><span className="tabular-nums">{money(payment.installmentEffect.amountBefore)}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fContributed")}</span><span className="tabular-nums text-success">+{money(payment.installmentEffect.contributed)}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fInstallmentPaid")}</span><span className="tabular-nums">{money(payment.installmentProgress.amountPaidToDate)} / {money(payment.installmentProgress.invoiceAmount)}</span></div>
-                </>
-              ) : payment.installmentNo != null ? (
-                <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fInstallmentPaid")}</span><span className="tabular-nums">{money(payment.installmentPaid ?? 0)} / {money(payment.installmentAmount ?? 0)}</span></div>
-              ) : (
-                <div className="flex justify-between"><span className="text-muted-foreground">{t("payments.fTotalPaidToDate")}</span><span className="tabular-nums">{money((payment.totalFee ?? 0) - (payment.balance ?? 0))} / {money(payment.totalFee ?? 0)}</span></div>
-              )}
-              <div className="flex justify-between border-t pt-1"><span className="text-muted-foreground">{t("payments.fRemaining")}</span><span className="tabular-nums font-medium">{money(payment.balance ?? 0)}</span></div>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>{t("payments.fStatus")}</span>
-              <StatusBadge status={payment.status} daysLate={payment.daysLate} />
-            </div>
+      {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
+
+      {/* Main section: tabs + filter bar + table */}
+      <section className="bg-card border border-border rounded-lg flex flex-col">
+        <div className="px-4 border-b border-border flex items-center gap-6 overflow-x-auto">
+          {["all", "installment", "semester"].map((tb) => (
+            <button
+              key={tb}
+              type="button"
+              onClick={() => setTab(tb)}
+              className={`py-3 text-[13px] font-medium whitespace-nowrap border-b-2 transition-colors ${
+                tab === tb ? "text-primary border-primary font-bold" : "text-muted-foreground border-transparent hover:text-foreground"
+              }`}
+            >
+              {tb === "all" ? "All payments" : tb === "installment" ? "By installment" : "By year & semester"}
+            </button>
+          ))}
+        </div>
+
+        {/* Filter bar */}
+        <div className="p-4 border-b border-border bg-muted/30 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">Search</label>
+            <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Receipt, student ID..." />
           </div>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">Method</label>
+            <select value={methodFilter} onChange={(e) => setMethodFilter(e.target.value)} className="w-full h-9 px-2.5 text-[13px] bg-background border border-input rounded-md">
+              <option value="all">All Methods</option>
+              <option value="cash">Cash</option>
+              <option value="bankak">Bankak</option>
+              <option value="fawry">Fawry</option>
+              <option value="okash">OKash</option>
+              <option value="al_mashriq">Al Mashriq</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">Status</label>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full h-9 px-2.5 text-[13px] bg-background border border-input rounded-md">
+              <option value="all">All (Valid / Voided)</option>
+              <option value="Valid">Valid</option>
+              <option value="Voided">Voided</option>
+            </select>
+          </div>
+          <div className="flex justify-end col-span-2 sm:col-span-1">
+            <Button variant="outline" size="sm" className="w-full" onClick={resetFilters}>Reset Filters</Button>
+          </div>
+        </div>
 
-// ---------------------------------------------------------------------------
-// Verification queue (kept: electronic methods reconciled by transaction ID)
-// ---------------------------------------------------------------------------
+        {/* Table */}
+        <div className="overflow-x-auto max-h-[480px]">
+          <table className="w-full text-left border-collapse">
+            <thead className="sticky top-0 z-10 bg-muted border-b border-border">
+              <tr>
+                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Receipt #</th>
+                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Date</th>
+                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Student</th>
+                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Grade</th>
+                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Fee Item</th>
+                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Installment Applied</th>
+                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right whitespace-nowrap">Amount (SDG)</th>
+                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Method</th>
+                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Status</th>
+                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right whitespace-nowrap">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="px-4 py-8 text-center text-[13px] text-muted-foreground">{t("payments.none")}</td>
+                </tr>
+              ) : (
+                filtered.map((p) => (
+                  <tr key={p.id} className="hover:bg-muted/30 transition-colors">
+                    <td className="px-3 py-2 font-mono tabular-nums text-[13px] text-foreground whitespace-nowrap">{p.reference || p.id.slice(0, 8)}</td>
+                    <td className="px-3 py-2 font-mono tabular-nums text-[13px] text-muted-foreground whitespace-nowrap">{formatDate(p.paidAt, locale)}</td>
+                    <td className="px-3 py-2 text-[13px] font-medium text-foreground whitespace-nowrap">{p.studentName}</td>
+                    <td className="px-3 py-2 text-[13px] text-muted-foreground whitespace-nowrap">{p.grade != null ? `Grade ${p.grade}` : "—"}</td>
+                    <td className="px-3 py-2 text-[13px] text-foreground whitespace-nowrap">{p.allocationTarget || p.allocationKind || "—"}</td>
+                    <td className="px-3 py-2 text-[13px] text-muted-foreground whitespace-nowrap">{p.allocationTarget || "—"}</td>
+                    <td className="px-3 py-2 font-mono tabular-nums text-[13px] text-foreground text-right whitespace-nowrap">{money(p.amount, p.currencyCode)}</td>
+                    <td className="px-3 py-2 text-[13px] text-muted-foreground whitespace-nowrap">{methodLabel(p.method, t)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <StatusBadge status={p.status} />
+                    </td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1">
+                        <button type="button" onClick={() => setReceipt(p)} className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-muted" title="View">
+                          <ChevronRight className="size-4" />
+                        </button>
+                        <button type="button" onClick={() => setReceipt(p)} className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-muted" title="Reprint">
+                          <Printer className="size-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            <tfoot className="sticky bottom-0 bg-muted border-t-2 border-border">
+              <tr>
+                <td colSpan={6} className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-foreground">Total Valid Collections ({filtered.length})</td>
+                <td className="px-3 py-2.5 font-mono tabular-nums text-[13px] font-bold text-foreground text-right">{money(totalValid)}</td>
+                <td colSpan={3} className="px-3 py-2.5 text-[13px] text-muted-foreground">SDG</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
 
-function VerificationTab() {
-  const { money } = useCurrency();
-  const { t, locale } = useI18n();
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+      {/* Receipt dialog */}
+      <Dialog open={!!receipt} onOpenChange={(o) => { if (!o) setReceipt(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Receipt</DialogTitle></DialogHeader>
+          {receipt && (
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between"><span className="text-muted-foreground">Student</span><span className="font-medium">{receipt.studentName}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span>{formatDateTime(receipt.paidAt, locale)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Method</span><span>{methodLabel(receipt.method, t)}</span></div>
+              {receipt.reference && <div className="flex justify-between"><span className="text-muted-foreground">Ref</span><span>{receipt.reference}</span></div>}
+              <div className="flex justify-between border-t pt-2 text-base font-semibold">
+                <span>Amount</span><span className="tabular-nums">{money(receipt.amount, receipt.currencyCode)}</span>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
-  const load = useCallback(async () => {
-    try {
-      const data = await financialApiFetch<Payment[]>("/finance/payments?status=pending");
-      setPayments(data);
-      setError("");
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    } finally { setLoading(false); }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  useFinanceRealtimeEvent("payment.recorded", {
-    onEvent: () => load(),
-    onReconnect: () => load(),
-  });
-
-  async function verifyPayment(id: string) {
-    try {
-      await financialApiFetch(`/finance/payments/${id}/verify`, { method: "POST", body: "{}" });
-      setPayments((prev) => prev.filter((p) => p.id !== id));
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    }
-  }
-
-  if (loading) return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>;
-  if (error) return <div className="text-center py-12"><p className="text-destructive text-sm">{error}</p></div>;
-
-  return (
-    <Card>
-      <CardHeader><CardTitle>{t("payments.verifCard")}</CardTitle></CardHeader>
-      <CardContent>
-        {payments.length === 0 ? (
-          <div className="text-center py-12"><p className="text-sm text-muted-foreground">{t("payments.verifNone")}</p></div>
-        ) : (
-          <Table>
-            <TableHeader><TableRow><TableHead>{t("payments.colStudent")}</TableHead><TableHead>{t("payments.colAmount")}</TableHead><TableHead>{t("payments.colMethod")}</TableHead><TableHead>{t("payments.colDate")}</TableHead><TableHead className="text-right">{t("payments.colAction")}</TableHead></TableRow></TableHeader>
-            <TableBody>
-              {payments.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell className="font-medium">{p.studentName}</TableCell>
-                  <TableCell>{money(p.amount, p.currencyCode)}</TableCell>
-                  <TableCell><Badge variant="outline">{methodLabel(p.method, t)}</Badge></TableCell>
-                  <TableCell>{formatDate(p.paidAt, locale)}</TableCell>
-                  <TableCell className="text-right">
-                    <Button size="sm" variant="outline" onClick={() => verifyPayment(p.id)}>
-                      <CheckCircle className="h-4 w-4 mr-1" />{t("payments.verify")}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+      {/* Closing sheet modal */}
+      <Dialog open={closingOpen} onOpenChange={setClosingOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Daily Cash Closing Sheet</DialogTitle></DialogHeader>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between"><span className="text-muted-foreground">Date:</span><span className="font-mono">{todayStr}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Expected Cash:</span><span className="font-mono tabular-nums">{money(expectedCash)}</span></div>
+            <div className="flex justify-between"><span className="text-muted-foreground">Counted Cash:</span><span className="font-mono tabular-nums">{money(counted)}</span></div>
+            <div className="flex justify-between border-t pt-2 font-bold"><span>Difference:</span><span className={`font-mono tabular-nums ${diff === 0 ? "text-success" : "text-destructive"}`}>{diff > 0 ? "+" : ""}{money(diff)}</span></div>
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setClosingOpen(false)}>Cancel</Button>
+            <Button onClick={() => { setClosingOpen(false); }}>Print Closing Sheet</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }

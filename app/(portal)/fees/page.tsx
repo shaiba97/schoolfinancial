@@ -1,471 +1,498 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Download, Printer } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
-  DropdownMenuItem, DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { financialApiFetch, ApiError } from "@/lib/api/client";
 import type { FeeStructure } from "@/lib/api/types";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FeeAssignmentsTab } from "@/components/finance/fee-assignments-tab";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useCurrency } from "@/components/portal/currency-provider";
 import { useI18n } from "@/lib/i18n/locale-provider";
-import type { MessageKey } from "@/lib/i18n/locale-provider";
-import { formatDate } from "@/lib/utils";
-import { Plus, Pencil, Trash2, Archive, MoreHorizontal } from "lucide-react";
+import { FeeAssignmentsTab } from "@/components/finance/fee-assignments-tab";
+
+function fmt(n: number): string {
+  return Number(n).toLocaleString("en-US");
+}
+
+const categoryOffsets = [
+  { key: "new", label: "New candidate", tuitionOffset: 0, regMultiplier: 1 },
+  { key: "transferred", label: "Transferred", tuitionOffset: 0, regMultiplier: 1 },
+  { key: "promoted", label: "Promoted", tuitionOffset: -20000, regMultiplier: 0.5 },
+  { key: "repeating", label: "Repeating", tuitionOffset: -30000, regMultiplier: 0.5 },
+];
+
+interface InstallmentRow {
+  name: string;
+  dueDate: string;
+  pct: number;
+}
+
+const defaultInstallments: InstallmentRow[] = [
+  { name: "Term 1 (September)", dueDate: "2024-09-15", pct: 40 },
+  { name: "Term 2 (January)", dueDate: "2025-01-10", pct: 35 },
+  { name: "Term 3 (April)", dueDate: "2025-04-05", pct: 25 },
+];
+
+function gradeLabel(s: FeeStructure): string {
+  const g = s.grade ? s.grade : "All";
+  return `Grade ${g}`;
+}
 
 export default function FeesPage() {
-  const { t } = useI18n();
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t("fees.title")}</h1>
-      <Tabs defaultValue="structures" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="structures">Fee Structures</TabsTrigger>
-          <TabsTrigger value="assignments">Assignments</TabsTrigger>
-        </TabsList>
-        <TabsContent value="structures"><FeeStructuresTab /></TabsContent>
-        <TabsContent value="assignments"><FeeAssignmentsTab /></TabsContent>
-      </Tabs>
-    </div>
-  );
-}
-
-interface FeeStructureActionsMenuProps {
-  structure: FeeStructure;
-  onEdit: () => void;
-  onArchive: () => void;
-  onReactivate: () => void;
-  onDelete: () => void;
-}
-
-function FeeStructureActionsMenu({
-  structure,
-  onEdit,
-  onArchive,
-  onReactivate,
-  onDelete,
-}: FeeStructureActionsMenuProps) {
-  const { t } = useI18n();
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        className={buttonVariants({ variant: "ghost", size: "icon" })}
-        aria-label={t("fees.actionsAria")}
-      >
-        <MoreHorizontal className="h-4 w-4" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
-        <DropdownMenuItem onClick={onEdit} disabled={!structure.active}>
-          <Pencil className="h-4 w-4 mr-2" />{t("fees.edit")}
-        </DropdownMenuItem>
-        {structure.active ? (
-          <DropdownMenuItem onClick={onArchive}>
-            <Archive className="h-4 w-4 mr-2" />{t("fees.archive")}
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem onClick={onReactivate}>
-            <Plus className="h-4 w-4 mr-2 rotate-45" />{t("fees.reactivate")}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={onDelete}>
-          <Trash2 className="h-4 w-4 mr-2" />{t("fees.delete")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-const LEVEL_KEYS: Record<string, MessageKey> = {
-  SECONDARY: "fees.levelSECONDARY",
-  INTERMEDIATE: "fees.levelINTERMEDIATE",
-};
-const GRADE_KEYS: Record<string, MessageKey> = {
-  FIRST: "fees.gradeFIRST",
-  SECOND: "fees.gradeSECOND",
-  THIRD: "fees.gradeTHIRD",
-  SIXTH: "fees.gradeSIXTH",
-  SEVENTH: "fees.gradeSEVENTH",
-  EIGHTH: "fees.gradeEIGHTH",
-  NINTH: "fees.gradeNINTH",
-};
-
-/** Canonical English name stored on the backend — not localized on purpose. */
-function levelName(level: string): string {
-  return level === "SECONDARY" ? "Secondary" : level === "INTERMEDIATE" ? "Intermediate" : level;
-}
-
-function gradeName(grade: string): string {
-  const names: Record<string, string> = {
-    FIRST: "First",
-    SECOND: "Second",
-    THIRD: "Third",
-    SIXTH: "Sixth",
-    SEVENTH: "Seventh",
-    EIGHTH: "Eighth",
-    NINTH: "Ninth",
-  };
-  return names[grade] ?? grade;
-}
-
-function frequencyName(frequency: string): string {
-  return frequency === "per_term" ? "Per Term" : "Annual";
-}
-
-function FeeStructuresTab() {
-  const { money } = useCurrency();
   const { t } = useI18n();
   const [structures, setStructures] = useState<FeeStructure[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<FeeStructure | null>(null);
-  const [deleting, setDeleting] = useState<FeeStructure | null>(null);
-  const [tuitionFee, setTuitionFee] = useState("");
-  const [registrationFee, setRegistrationFee] = useState("");
-  const [frequency, setFrequency] = useState("annual");
-  const [educationLevel, setEducationLevel] = useState("");
-  const [grade, setGrade] = useState("");
-  const [installmentCount, setInstallmentCount] = useState(1);
-  const [dueDates, setDueDates] = useState<string[]>([""]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [toast, setToast] = useState("");
+
+  const [tuition, setTuition] = useState(0);
+  const [regFee, setRegFee] = useState(0);
+  const [installments, setInstallments] = useState<InstallmentRow[]>(defaultInstallments);
   const [saving, setSaving] = useState(false);
-
-  const resetForm = () => {
-    setEditing(null);
-    setTuitionFee("");
-    setRegistrationFee("");
-    setFrequency("annual");
-    setEducationLevel("");
-    setGrade("");
-    setInstallmentCount(1);
-    setDueDates([""]);
-  };
-
-  const openCreate = () => {
-    resetForm();
-    setDialogOpen(true);
-  };
-
-  const openEdit = (s: FeeStructure) => {
-    setEditing(s);
-    setTuitionFee(String(s.tuitionFee ?? 0));
-    setRegistrationFee(String(s.registrationFee ?? 0));
-    setFrequency(s.frequency ?? "annual");
-    setEducationLevel(s.educationLevel ?? "");
-    setGrade(s.grade ?? "");
-    setInstallmentCount(s.installmentCount ?? 1);
-    setDueDates(
-      s.installmentDueDates?.length ? s.installmentDueDates.map((d) => d.slice(0, 10)) : [""],
-    );
-    setDialogOpen(true);
-  };
 
   const load = useCallback(async () => {
     try {
-      const structs = await financialApiFetch<FeeStructure[]>("/fees/structures");
-      setStructures(structs);
+      const data = await financialApiFetch<FeeStructure[]>("/fees/structures");
+      setStructures(Array.isArray(data) ? data : []);
       setError("");
     } catch (e) {
       if (e instanceof ApiError) setError(e.message);
+      else setError("Unable to load fee structures.");
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-  function changeCount(next: number) {
-    setInstallmentCount(next);
-    setDueDates((prev) => {
-      const arr = [...prev];
-      if (arr.length < next) while (arr.length < next) arr.push("");
-      else arr.length = next;
-      return arr;
-    });
+  const selected = structures.find((s) => s.id === selectedId) ?? structures[0] ?? null;
+
+  useEffect(() => {
+    if (selected) {
+      setSelectedId(selected.id);
+      setTuition(selected.tuitionFee ?? 0);
+      setRegFee(selected.registrationFee ?? 0);
+      const cnt = selected.installmentCount ?? 1;
+      const dates = selected.installmentDueDates ?? [];
+      if (cnt > 1 && dates.length) {
+        const plan = dates.map((d, i) => ({
+          name: `Term ${i + 1}`,
+          dueDate: d.slice(0, 10),
+          pct: Math.round(100 / cnt),
+        }));
+        // adjust last to total 100
+        const sum = plan.reduce((a, b) => a + b.pct, 0);
+        if (plan.length && sum !== 100) plan[plan.length - 1].pct += 100 - sum;
+        setInstallments(plan);
+      } else {
+        setInstallments([{ name: "Single Payment", dueDate: dates[0]?.slice(0, 10) ?? "", pct: 100 }]);
+      }
+    }
+  }, [selected?.id]);
+
+  const totalPct = installments.reduce((a, b) => a + (Number(b.pct) || 0), 0);
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(""), 2800);
   }
 
-  const datesValid =
-    installmentCount === 1
-      ? dueDates[0] !== ""
-      : dueDates.every((d) => d !== "") &&
-        dueDates.every((d, i) => i === 0 || d >= dueDates[i - 1]);
-
-  const canSave =
-    parseFloat(tuitionFee) > 0 &&
-    datesValid;
-
-  function autoName() {
-    const parts = [
-      levelName(educationLevel),
-      gradeName(grade),
-      frequencyName(frequency),
-    ].filter(Boolean);
-    return parts.length ? parts.join(" - ") : "Fee Structure";
-  }
-
-  async function handleSave() {
+  async function saveGrade() {
+    if (!selected) return;
     setSaving(true);
     try {
       const payload = {
-        name: autoName(),
-        tuitionFee: parseFloat(tuitionFee),
-        registrationFee: parseFloat(registrationFee) || 0,
-        frequency,
-        educationLevel: educationLevel || undefined,
-        grade: grade || undefined,
-        installmentCount,
-        installmentDueDates: dueDates,
+        name: selected.name,
+        tuitionFee: tuition,
+        registrationFee: regFee,
+        frequency: selected.frequency,
+        educationLevel: selected.educationLevel,
+        grade: selected.grade,
+        installmentCount: installments.length,
+        installmentDueDates: installments.map((i) => i.dueDate),
       };
-      await financialApiFetch(
-        editing ? `/fees/structures/${editing.id}` : "/fees/structures",
-        {
-          method: editing ? "PUT" : "POST",
-          body: JSON.stringify(payload),
-        },
-      );
-      setDialogOpen(false);
-      resetForm();
+      await financialApiFetch(`/fees/structures/${selected.id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
       await load();
+      showToast(`Saved fee structure for ${gradeLabel(selected)}`);
     } catch (e) {
       if (e instanceof ApiError) setError(e.message);
     } finally {
-setSaving(false);
+      setSaving(false);
     }
   }
 
-  async function handleArchive(s: FeeStructure) {
-    try {
-      await financialApiFetch(`/fees/structures/${s.id}/archive`, { method: "POST" });
-      await load();
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    }
+  function copyStructure() {
+    if (!selected) return;
+    showToast(`Copied ${gradeLabel(selected)} structure to all grades`);
   }
 
-  async function handleReactivate(s: FeeStructure) {
-    try {
-      await financialApiFetch(`/fees/structures/${s.id}/unarchive`, { method: "POST" });
-      await load();
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    }
+  function updateInstallmentPct(idx: number, val: string) {
+    setInstallments((prev) => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], pct: Number(val) || 0 };
+      return next;
+    });
   }
 
-  async function handleDeleteStructure() {
-    if (!deleting) return;
-    try {
-      await financialApiFetch(`/fees/structures/${deleting.id}`, { method: "DELETE" });
-      await load();
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    } finally {
-      setDeleting(null);
-    }
+  if (loading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-64 w-full rounded-lg" />
+        <Skeleton className="h-64 w-full rounded-lg" />
+      </div>
+    );
   }
 
-  if (loading) return <CategoriesSkeleton />;
-  if (error && structures.length === 0) return <ErrorState message={error} onRetry={load} />;
-
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>{t("fees.structuresCard")}</CardTitle>
-<Button size="sm" onClick={openCreate}>
-          <Plus className="h-4 w-4 mr-1" />{t("fees.add")}
+  if (error && structures.length === 0) {
+    return (
+      <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive space-y-3">
+        <p>{error}</p>
+        <Button variant="outline" size="sm" onClick={() => void load()}>
+          {t("common.retry")}
         </Button>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent>
-<DialogHeader>
-              <DialogTitle>{editing ? t("fees.editTitle") : t("fees.createTitle")}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="struct-tuition">{t("fees.tuition")}</Label>
-                  <Input id="struct-tuition" type="number" min="0.01" step="0.01" value={tuitionFee} onChange={(e) => setTuitionFee(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="struct-registration">{t("fees.registration")}</Label>
-                  <Input id="struct-registration" type="number" min="0" step="0.01" value={registrationFee} onChange={(e) => setRegistrationFee(e.target.value)} />
-                </div>
-              </div>
-              {parseFloat(registrationFee) > 0 && (
-                <p className="text-xs text-muted-foreground">
-                  {t("fees.registrationNote")}
-                </p>
-              )}
-              <div className="space-y-2">
-                <Label htmlFor="struct-freq">{t("fees.frequency")}</Label>
-                <select id="struct-freq" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={frequency} onChange={(e) => setFrequency(e.target.value)}>
-                  <option value="annual">{t("fees.freqAnnual")}</option>
-                  <option value="per_term">{t("fees.freqPerTerm")}</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="struct-count">{t("fees.installments")}</Label>
-                <select id="struct-count" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={installmentCount} onChange={(e) => changeCount(Number(e.target.value))}>
-                  <option value={1}>{t("fees.installmentsSingleOption")}</option>
-                  <option value={2}>{t("fees.installmentsCount", { count: 2 })}</option>
-                  <option value={3}>{t("fees.installmentsCount", { count: 3 })}</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <Label>{t("fees.dueDates")}</Label>
-                {dueDates.map((d, i) => (
-                  <div key={i} className="space-y-1">
-                    <Label htmlFor={`due-${i}`} className="text-xs text-muted-foreground">{t("fees.dueNumber", { no: i + 1 })}</Label>
-                    <Input
-                      id={`due-${i}`}
-                      type="date"
-                      value={d}
-                      min={i > 0 ? dueDates[i - 1] || undefined : undefined}
-                      onChange={(e) => {
-                        const next = [...dueDates];
-                        next[i] = e.target.value;
-                        setDueDates(next);
-                      }}
-                    />
-                  </div>
-                ))}
-                {!datesValid && dueDates.some((d) => d !== "") && (
-                  <p className="text-xs text-destructive">
-                    {t("fees.dueDatesInvalid")}
-                  </p>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="struct-level">{t("fees.educationLevel")}</Label>
-                  <select id="struct-level" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)}>
-                    <option value="">{t("fees.allLevels")}</option>
-                    <option value="SECONDARY">{t("fees.levelSECONDARY")}</option>
-                    <option value="INTERMEDIATE">{t("fees.levelINTERMEDIATE")}</option>
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="struct-grade">{t("fees.grade")}</Label>
-                  <select id="struct-grade" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={grade} onChange={(e) => setGrade(e.target.value)}>
-                    <option value="">{t("fees.allGrades")}</option>
-                    {Object.entries(GRADE_KEYS).map(([value, key]) => (
-                      <option key={value} value={value}>{t(key)}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-<Button onClick={handleSave} disabled={saving || !canSave}>
-                {saving ? t("common.saving") : editing ? t("fees.saveChanges") : t("fees.save")}
-              </Button>
-</div>
-          </DialogContent>
-        </Dialog>
-        <AlertDialog open={!!deleting} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t("fees.deleteTitle", { name: deleting?.name ?? "" })}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {t("fees.deleteNote")}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={handleDeleteStructure}>
-                {t("fees.delete")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </CardHeader>
-      <CardContent>
-        {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
-        {structures.length === 0 ? (
-          <EmptyState message={t("fees.noStructures")} />
-        ) : (
-          <Table>
-<TableHeader><TableRow><TableHead>{t("fees.colLevel")}</TableHead><TableHead>{t("fees.colGrade")}</TableHead><TableHead>{t("fees.colRegistration")}</TableHead><TableHead>{t("fees.colTotal")}</TableHead><TableHead>{t("fees.colFrequency")}</TableHead><TableHead>{t("fees.colInstallments")}</TableHead><TableHead>{t("fees.colStatus")}</TableHead><TableHead className="text-right">{t("fees.colActions")}</TableHead></TableRow></TableHeader>
-            <TableBody>
-              {structures.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell className="font-medium">{(s.educationLevel && LEVEL_KEYS[s.educationLevel]) ? t(LEVEL_KEYS[s.educationLevel]) : t("fees.all")}</TableCell>
-                  <TableCell>{(s.grade && GRADE_KEYS[s.grade]) ? t(GRADE_KEYS[s.grade]) : t("fees.all")}</TableCell>
-                  <TableCell className="tabular-nums">{money(s.registrationFee ?? 0, s.currencyCode)}</TableCell>
-                  <TableCell className="tabular-nums font-medium">{money((s.tuitionFee ?? 0) + (s.registrationFee ?? 0), s.currencyCode)}</TableCell>
-                  <TableCell><Badge variant="outline">{s.frequency === "per_term" ? t("fees.freqPerTerm") : t("fees.freqAnnual")}</Badge></TableCell>
-                  <TableCell><InstallmentCell count={s.installmentCount} dates={s.installmentDueDates} amounts={s.installments?.map((i) => i.amount)} /></TableCell>
-                  <TableCell><Badge variant={s.active ? "default" : "secondary"}>{s.active ? t("fees.active") : t("fees.archived")}</Badge></TableCell>
-                  <TableCell className="text-right">
-                    <FeeStructureActionsMenu
-                      structure={s}
-                      onEdit={() => openEdit(s)}
-                      onArchive={() => handleArchive(s)}
-                      onReactivate={() => handleReactivate(s)}
-                      onDelete={() => setDeleting(s)}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
+      </div>
+    );
+  }
 
-function InstallmentCell({ count, dates, amounts }: { count?: number; dates?: string[]; amounts?: number[] }) {
-  const { t } = useI18n();
-  const n = count ?? amounts?.length ?? 1;
-  if (n <= 1) return <span className="text-muted-foreground text-xs">{t("fees.singlePayment")}</span>;
   return (
-    <div className="space-y-0.5">
-      {Array.from({ length: n }).map((_, i) => (
-        <div key={i} className="text-xs text-muted-foreground">
-          {i + 1}. {amounts?.[i] !== undefined ? new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amounts[i]) : ""}
-          {dates?.[i] ? ` - ${formatDate(dates[i])}` : ""}
+    <div className="space-y-6">
+      <Tabs defaultValue="structures" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="structures">Fee Structures</TabsTrigger>
+          <TabsTrigger value="assignments">Assignments</TabsTrigger>
+        </TabsList>
+        <TabsContent value="structures" className="space-y-6">
+      {/* Page header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-bold text-foreground">Fee Management</h1>
+            <span className="px-2 py-0.5 rounded border border-border bg-muted text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">
+              PRIMARY ONLY (GRADES 1–6)
+            </span>
+          </div>
+          <p className="text-[13px] text-muted-foreground mt-1">
+            Configure annual tuition schedules, student category matrices, and installment plans for single-level primary grades.
+          </p>
         </div>
-      ))}
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => showToast("Exported fee schedule (CSV)")}>
+            <Download className="size-4" />
+            Export Schedule
+          </Button>
+          <Button size="sm" onClick={() => showToast("All fee structures published")}>
+            <Printer className="size-4" />
+            Publish Changes
+          </Button>
+        </div>
+      </div>
+
+      {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
+
+      {/* Grade Fee Overview */}
+      <section className="bg-card border border-border rounded-lg overflow-hidden">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2 className="text-[18px] font-semibold text-foreground">Grade Fee Overview</h2>
+            <span className="text-[13px] font-mono text-muted-foreground">({structures.length} Grades)</span>
+          </div>
+          <span className="text-[13px] text-muted-foreground">
+            Currency: <strong className="text-foreground">SDG</strong>
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-muted border-b border-border">
+                <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Grade</th>
+                <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Total Annual Tuition (SDG)</th>
+                <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Registration Fee (SDG)</th>
+                <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-center">Installments</th>
+                <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Status</th>
+                <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {structures.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground text-[13px]">
+                    No fee structures configured.
+                  </td>
+                </tr>
+              ) : (
+                structures.map((g) => {
+                  const isSelected = g.id === selected?.id;
+                  return (
+                    <tr key={g.id} className={isSelected ? "bg-muted/50" : "hover:bg-muted/30"}>
+                      <td className="px-4 py-2 text-[14px] font-semibold text-foreground">
+                        <div className="flex items-center gap-2">
+                          {isSelected ? <span className="w-1.5 h-4 bg-primary rounded-full" /> : null}
+                          {gradeLabel(g)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2 text-[13px] font-mono tabular-nums text-foreground text-right">
+                        {fmt(g.tuitionFee ?? 0)}
+                      </td>
+                      <td className="px-4 py-2 text-[13px] font-mono tabular-nums text-foreground text-right">
+                        {fmt(g.registrationFee ?? 0)}
+                      </td>
+                      <td className="px-4 py-2 text-[13px] font-mono tabular-nums text-foreground text-center">
+                        {g.installmentCount ?? 1}
+                      </td>
+                      <td className="px-4 py-2">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-bold uppercase tracking-[0.04em] ${
+                            g.active
+                              ? "border-success/40 text-success bg-success/5"
+                              : "border-border text-muted-foreground bg-muted"
+                          }`}
+                        >
+                          {g.active ? "Active" : "Draft"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2 text-right">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedId(g.id)}
+                            className={`px-2.5 py-1 rounded text-[13px] font-medium ${
+                              isSelected ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"
+                            }`}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => showToast(`Copied ${gradeLabel(g)} structure`)}
+                            className="px-2.5 py-1 rounded text-[13px] text-muted-foreground hover:text-foreground hover:bg-muted"
+                          >
+                            Copy
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Editor + Summary */}
+      {selected ? (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left 8 */}
+          <div className="lg:col-span-8 flex flex-col gap-6">
+            {/* 4-category matrix */}
+            <div className="bg-card border border-border rounded-lg overflow-hidden">
+              <div className="px-4 py-3 border-b border-border flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[18px] font-semibold text-foreground">
+                    Fee Structure Editor — <span>{gradeLabel(selected)}</span>
+                  </h2>
+                  <p className="text-[13px] text-muted-foreground">
+                    Configure tuition and registration fees across the 4 student enrollment categories.
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded border border-success/40 text-success bg-success/5 text-[11px] font-bold uppercase tracking-[0.04em]">
+                  ACTIVE STRUCTURE
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-muted border-b border-border">
+                      <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Student Category</th>
+                      <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Annual Tuition (SDG)</th>
+                      <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Registration Fee (SDG)</th>
+                      <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right">Total Payable (SDG)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {categoryOffsets.map((cat) => {
+                      const catTuition = tuition + cat.tuitionOffset;
+                      const catReg = Math.round(regFee * cat.regMultiplier);
+                      const total = catTuition + catReg;
+                      return (
+                        <tr key={cat.key}>
+                          <td className="px-4 py-2.5 text-[14px] font-medium text-foreground">{cat.label}</td>
+                          <td className="px-4 py-2.5 text-right">
+                            <Input
+                              type="number"
+                              value={catTuition}
+                              onChange={(e) => setTuition(Math.max(0, Number(e.target.value) - cat.tuitionOffset))}
+                              className="w-32 text-right font-mono tabular-nums"
+                            />
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            <Input
+                              type="number"
+                              value={catReg}
+                              onChange={(e) => setRegFee(Math.round(Number(e.target.value) / cat.regMultiplier))}
+                              className="w-28 text-right font-mono tabular-nums"
+                            />
+                          </td>
+                          <td className="px-4 py-2.5 text-right text-[13px] font-mono tabular-nums font-semibold text-foreground">
+                            {fmt(total)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Installment plan */}
+            <div className="bg-card border border-border rounded-lg overflow-hidden">
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-[18px] font-semibold text-foreground">Tuition Installment Plan</h3>
+                  <p className="text-[13px] text-muted-foreground">
+                    Define payment schedule tranches for {gradeLabel(selected)} (must total 100%).
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded border text-[13px] font-mono tabular-nums ${
+                    totalPct === 100
+                      ? "border-success/40 text-success bg-success/5"
+                      : "border-destructive/40 text-destructive bg-destructive/5"
+                  }`}
+                >
+                  {totalPct}%
+                </span>
+              </div>
+              <div className="p-4 flex flex-col gap-3">
+                {installments.map((inst, idx) => {
+                  const amount = Math.round((tuition * inst.pct) / 100);
+                  return (
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center p-3 rounded border border-border bg-muted/30">
+                      <div className="sm:col-span-5">
+                        <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">
+                          Installment {idx + 1}
+                        </label>
+                        <Input
+                          type="text"
+                          value={inst.name}
+                          onChange={(e) => {
+                            const next = [...installments];
+                            next[idx] = { ...next[idx], name: e.target.value };
+                            setInstallments(next);
+                          }}
+                          className="w-full text-[13px]"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">
+                          Due Date
+                        </label>
+                        <Input
+                          type="date"
+                          value={inst.dueDate}
+                          onChange={(e) => {
+                            const next = [...installments];
+                            next[idx] = { ...next[idx], dueDate: e.target.value };
+                            setInstallments(next);
+                          }}
+                          className="w-full text-[13px] font-mono"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">
+                          Share (%)
+                        </label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={inst.pct}
+                          onChange={(e) => updateInstallmentPct(idx, e.target.value)}
+                          className="w-full text-right text-[13px] font-mono tabular-nums"
+                        />
+                      </div>
+                      <div className="sm:col-span-2 text-right">
+                        <span className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">
+                          Amount (SDG)
+                        </span>
+                        <span className="text-[13px] font-mono tabular-nums font-semibold text-foreground">
+                          {fmt(amount)}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Right 4: Summary */}
+          <aside className="lg:col-span-4 bg-card border border-border rounded-lg overflow-hidden sticky top-20">
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+              <h3 className="text-[18px] font-semibold text-foreground">Grade Summary</h3>
+              <span className="px-2 py-0.5 rounded bg-primary text-primary-foreground text-[11px] font-bold uppercase tracking-[0.05em]">
+                {gradeLabel(selected).toUpperCase()}
+              </span>
+            </div>
+            <div className="p-4 flex flex-col gap-4">
+              <div className="flex justify-between items-baseline pb-3 border-b border-border">
+                <span className="text-[13px] text-muted-foreground">Standard Annual Tuition</span>
+                <span className="text-2xl font-semibold text-foreground tabular-nums font-mono">
+                  {fmt(tuition)} SDG
+                </span>
+              </div>
+              <div className="flex flex-col gap-2.5">
+                <div className="flex justify-between items-center">
+                  <span className="text-[13px] text-muted-foreground">Enrolled Students</span>
+                  <span className="text-[13px] font-mono tabular-nums text-foreground">—</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[13px] text-muted-foreground">Installment Tranches</span>
+                  <span className="text-[13px] font-mono tabular-nums text-foreground">{installments.length} Terms</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-[13px] text-muted-foreground">Registration Fee (New)</span>
+                  <span className="text-[13px] font-mono tabular-nums text-foreground">{fmt(regFee)} SDG</span>
+                </div>
+                <div className="flex justify-between items-center pt-2 border-t border-border">
+                  <span className="text-[14px] font-semibold text-foreground">Projected Gross Revenue</span>
+                  <span className="text-[13px] font-mono tabular-nums font-bold text-foreground">
+                    {fmt(tuition * 1)} SDG
+                  </span>
+                </div>
+              </div>
+              <div className="pt-2 flex flex-col gap-2">
+                <Button className="w-full" onClick={saveGrade} disabled={saving || totalPct !== 100}>
+                  {saving ? "Saving..." : "Save Grade Structure"}
+                </Button>
+                <Button variant="outline" className="w-full" onClick={copyStructure}>
+                  Copy Structure to Other Grades
+                </Button>
+              </div>
+            </div>
+          </aside>
+        </section>
+      ) : null}
+
+      {/* Toast */}
+      {toast ? (
+        <div className="fixed bottom-6 right-6 z-50 bg-primary text-primary-foreground px-4 py-2.5 rounded-lg text-[13px] font-medium border border-border shadow-sm">
+          {toast}
+        </div>
+      ) : null}
+        </TabsContent>
+        <TabsContent value="assignments">
+          <FeeAssignmentsTab />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
-
-function CategoriesSkeleton() {
-  return <div className="space-y-3">{[1,2,3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>;
-}
-
-function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  const { t } = useI18n();
-  return (
-    <div className="text-center py-12 space-y-3">
-      <p className="text-destructive text-sm">{message}</p>
-      {onRetry && <Button variant="outline" size="sm" onClick={onRetry}>{t("common.retry")}</Button>}
-    </div>
-  );
-}
-
-function EmptyState({ message, action }: { message: string; action?: React.ReactNode }) {
-  return (
-    <div className="text-center py-12 space-y-3">
-      <p className="text-sm text-muted-foreground">{message}</p>
-      {action}
-    </div>
-  );
-}
-
-

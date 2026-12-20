@@ -16,18 +16,15 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import {
-  Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { Search, Plus, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Search, Plus, Pencil, RotateCcw, Trash2, Download } from "lucide-react";
 import { financialApiFetch, ApiError } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
-import { formatDate } from "@/lib/utils";
 import type {
-  PayrollRegisterRow, Position, ShortageRates, DeductionRule, DeductionValueType,
+  PayrollRegisterRow, Position, ShortageRates, DeductionRule,
 } from "@/lib/api/types";
 import { ConfirmSalaryModal } from "@/components/finance/confirm-salary-modal";
 import { AssignPositionSalaryModal } from "@/components/finance/assign-position-salary-modal";
+import { RuleTemplateDialog } from "@/components/finance/rule-template-dialog";
 
 const VALID_TABS = ["disbursements", "positions", "deductions"] as const;
 
@@ -60,7 +57,16 @@ function PayrollContent() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t("payroll.title")}</h1>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">
+            <span>PAYROLL RUN</span>
+            <span>•</span>
+            <span>INSTITUTIONAL LEDGER</span>
+          </div>
+          <h1 className="text-2xl font-bold text-foreground">Staff Payroll</h1>
+        </div>
+      </div>
       <Tabs value={tab} onValueChange={(v) => { if (v) changeTab(v); }} className="space-y-4">
         <TabsList>
           <TabsTrigger value="disbursements">{t("payroll.tabRegister")}</TabsTrigger>
@@ -85,18 +91,9 @@ const ErrorBlock = ({ message, onRetry }: { message: string; onRetry?: () => voi
   );
 };
 
-function fmtDate(iso: string | null, locale: string): string {
-  if (!iso) return "-";
-  const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
-  if (Number.isNaN(d.getTime())) return "-";
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : "en-GB", {
-    day: "2-digit", month: "short", year: "numeric", timeZone: "UTC",
-  }).format(d);
-}
-
 function DisbursementsTab() {
   const { money } = useCurrency();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [rows, setRows] = useState<PayrollRegisterRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -104,6 +101,7 @@ function DisbursementsTab() {
   const [role, setRole] = useState("all");
   const [status, setStatus] = useState("all");
   const [paying, setPaying] = useState<PayrollRegisterRow | null>(null);
+  const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -128,30 +126,88 @@ function DisbursementsTab() {
     return true;
   }), [rows, search, role, status]);
 
-  const total = rows.reduce((s, r) => s + r.netPay, 0);
-  const paid = rows.filter((r) => r.status === "paid").reduce((s, r) => s + r.netPay, 0);
+  const totalStaff = rows.length;
+  const gross = rows.reduce((s, r) => s + (r.baseSalary || 0), 0);
+  const deductions = rows.reduce((s, r) => s + (r.deductionAmount || 0), 0);
+  const netPayable = rows.reduce((s, r) => s + (r.netPay || 0), 0);
+  const paidCount = rows.filter((r) => r.status === "paid").length;
   const cycle = rows[0]?.cycleLabel ?? "";
+
+  function exportCsv() {
+    const header = "Staff,Staff #,Role,Base Salary,Deductions,Net Pay,Status\n";
+    const body = filtered.map((r) =>
+      `"${r.name}","${r.staffNumber}","${r.roleLabel}",${r.baseSalary},${r.deductionAmount},${r.netPay},${r.status}`
+    ).join("\n");
+    const blob = new Blob([header + body], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "payroll.csv"; a.click();
+    URL.revokeObjectURL(url);
+  }
 
   if (loading) return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>;
   if (error) return <ErrorBlock message={error} onRetry={load} />;
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader><CardTitle className="text-sm text-muted-foreground">{cycle ? t("payroll.totalMonthly") + t("payroll.cycleSuffix", { cycle }) : t("payroll.totalMonthly")}</CardTitle></CardHeader>
-          <CardContent className="text-2xl font-bold">{money(total)}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle className="text-sm text-muted-foreground">{t("payroll.paidThisMonth")}</CardTitle></CardHeader>
-          <CardContent className="text-2xl font-bold text-success">{money(paid)}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle className="text-sm text-muted-foreground">{t("payroll.pendingPayouts")}</CardTitle></CardHeader>
-          <CardContent className="text-2xl font-bold text-warning">{money(total - paid)}</CardContent>
-        </Card>
+    <div className="space-y-6">
+      {/* Header action bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div />
+        <div className="flex flex-wrap items-center gap-2">
+          <select className="px-3 py-2 text-[13px] font-medium bg-card border border-border rounded text-foreground focus:outline-none focus:border-primary" defaultValue={cycle || "current"}>
+            <option value="current">{cycle ? cycle : "Current Cycle"}</option>
+          </select>
+          <Button size="sm" onClick={() => setNotice("Generate Run is not available in this version.")}>
+            Generate Run
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setNotice("Approve All is not available in this version.")}>
+            Approve All
+          </Button>
+          <Button size="sm" variant="outline" onClick={exportCsv}>
+            <Download className="size-4 mr-1" /> Export Payroll Excel
+          </Button>
+        </div>
       </div>
+      {notice && <p className="text-[13px] text-muted-foreground" role="status">{notice}</p>}
 
+      {/* KPI strip */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="bg-card border border-border rounded p-4">
+          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">TOTAL STAFF</div>
+          <div className="mt-2 flex items-baseline justify-between">
+            <span className="text-2xl font-bold font-mono tabular-nums text-foreground">{totalStaff}</span>
+            <span className="text-[13px] text-muted-foreground">Active</span>
+          </div>
+        </div>
+        <div className="bg-card border border-border rounded p-4">
+          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">GROSS PAYROLL (SDG)</div>
+          <div className="mt-2 flex items-baseline justify-between">
+            <span className="text-2xl font-bold font-mono tabular-nums text-foreground">{money(gross)}</span>
+          </div>
+        </div>
+        <div className="bg-card border border-border rounded p-4">
+          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">TOTAL DEDUCTIONS</div>
+          <div className="mt-2 flex items-baseline justify-between">
+            <span className="text-2xl font-bold font-mono tabular-nums text-destructive">-{money(deductions)}</span>
+          </div>
+        </div>
+        <div className="bg-card border border-border rounded p-4">
+          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">NET PAYABLE</div>
+          <div className="mt-2 flex items-baseline justify-between">
+            <span className="text-2xl font-bold font-mono tabular-nums text-foreground">{money(netPayable)}</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">SDG</span>
+          </div>
+        </div>
+        <div className="bg-card border border-border rounded p-4">
+          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">RUN STATUS</div>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="inline-flex items-center px-2 py-0.5 rounded border border-primary bg-muted text-[11px] font-bold uppercase tracking-[0.05em] text-primary">Approved</span>
+            <span className="text-[13px] text-muted-foreground">{paidCount} / {totalStaff} Paid</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Filter bar */}
       <div className="flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-52">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -174,76 +230,63 @@ function DisbursementsTab() {
         </Select>
       </div>
 
+      {/* Payroll register table */}
       <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>{cycle ? `${cycle} Payroll Register` : "Payroll Register"}</CardTitle>
+          <span className="text-[13px] text-muted-foreground">(Loaded from School Staff)</span>
+        </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t("payroll.colStaffMember")}</TableHead>
-                <TableHead>{t("payroll.colBaseSalary")}</TableHead>
-                <TableHead>{t("payroll.colDeductions")}</TableHead>
-                <TableHead>{t("payroll.colNetPayable")}</TableHead>
-                <TableHead>{t("payroll.colLastPaid")}</TableHead>
-                <TableHead>{t("payroll.colNextEligible")}</TableHead>
-                <TableHead>{t("payroll.colAction")}</TableHead>
+                <TableHead>Staff Name &amp; Position</TableHead>
+                <TableHead className="text-right">Base Salary</TableHead>
+                <TableHead className="text-right">Allowances</TableHead>
+                <TableHead className="text-right">Bonuses</TableHead>
+                <TableHead className="text-right">Deductions</TableHead>
+                <TableHead className="text-right">Net Pay (SDG)</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.map((r) => (
                 <TableRow key={r.userId}>
                   <TableCell>
-                    <p className="font-medium">{r.name}</p>
-                    <Badge variant="secondary" className="mt-1">{r.roleLabel}</Badge>
+                    <div className="text-[13px] font-medium text-foreground">{r.name}</div>
+                    <div className="text-[12px] text-muted-foreground">{r.roleLabel} • {r.staffNumber}</div>
                   </TableCell>
-                  <TableCell>
-                    {r.baseSalary > 0 ? (
-                      money(r.baseSalary, r.currencyCode)
-                    ) : (
-                      <span className="text-warning text-sm">{t("payroll.setSalaryHint")}</span>
-                    )}
+                  <TableCell className="text-right font-mono tabular-nums text-foreground">
+                    {r.baseSalary > 0 ? money(r.baseSalary, r.currencyCode) : <span className="text-warning text-[12px]">{t("payroll.setSalaryHint")}</span>}
                   </TableCell>
-                  <TableCell>
-                    {r.deductionAmount > 0 ? (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger
-                            render={
-                              <span className="text-destructive cursor-help">
-                                -{money(r.deductionAmount, r.currencyCode)}
-                              </span>
-                            }
-                          />
-                          <TooltipContent>
-                            {r.absentDays > 0 && <p>{t(r.absentDays === 1 ? "payroll.absentDaysOne" : "payroll.absentDaysMany", { n: String(r.absentDays) })}</p>}
-                            {r.lateDays > 0 && <p>{t(r.lateDays === 1 ? "payroll.lateDaysOne" : "payroll.lateDaysMany", { n: String(r.lateDays) })}</p>}
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
+                  <TableCell className="text-right font-mono tabular-nums text-muted-foreground">—</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums text-muted-foreground">—</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums text-destructive">
+                    {r.deductionAmount > 0 ? `-${money(r.deductionAmount, r.currencyCode)}` : "—"}
                   </TableCell>
-                  <TableCell className="font-bold">{money(r.netPay, r.currencyCode)}</TableCell>
-                  <TableCell>{fmtDate(r.lastPaidAt, locale)}</TableCell>
-                  <TableCell>{fmtDate(r.nextEligibleDate, locale)}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums font-bold text-foreground">{money(r.netPay, r.currencyCode)}</TableCell>
                   <TableCell>
                     {r.status === "paid" ? (
-                      <Badge variant="success">{r.cycleLabel ? t("payroll.paidBadge") + t("payroll.cycleSuffix", { cycle: r.cycleLabel }) : t("payroll.paidBadge")}</Badge>
+                      <Badge variant="success">Paid</Badge>
                     ) : (
-                      <Button
-                        size="sm"
-                        disabled={!r.payable}
-                        title={r.payable ? undefined : t("payroll.setSalaryHint")}
-                        onClick={() => setPaying(r)}
-                      >
+                      <Badge variant="secondary">Pending</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1">
+                      <Button size="sm" variant="ghost" onClick={() => setPaying(r)} disabled={!r.payable}>
                         {t("payroll.paySalary")}
                       </Button>
-                    )}
+                      <Button size="sm" variant="ghost" title="Print Payslip" onClick={() => window.open(`/print/payslip?userId=${r.userId}`, "_blank")}>
+                        <Download className="size-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
               {filtered.length === 0 && (
-                <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground">{t("payroll.noStaff")}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">{t("payroll.noStaff")}</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
@@ -340,20 +383,11 @@ function PositionsTab() {
                   </TableCell>
                 </TableRow>
               ))}
-              {positions.filter((p) => p.isActive).length === 0 && (
-                <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">{t("payroll.noPositions")}</TableCell></TableRow>
-              )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
-      <AssignPositionSalaryModal
-        open={modalOpen}
-        onOpenChange={setModalOpen}
-        onSaved={load}
-        positions={positions}
-        initial={editing}
-      />
+      <AssignPositionSalaryModal open={modalOpen} onOpenChange={setModalOpen} positions={positions} initial={editing} onSaved={load} />
     </div>
   );
 }
@@ -361,23 +395,23 @@ function PositionsTab() {
 function DeductionsTab() {
   const { money } = useCurrency();
   const { t } = useI18n();
+  const [rates, setRates] = useState<ShortageRates | null>(null);
   const [rules, setRules] = useState<DeductionRule[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [name, setName] = useState("");
-  const [valueType, setValueType] = useState<DeductionValueType>("FIXED_AMOUNT");
-  const [value, setValue] = useState("");
-  const [rateDraft, setRateDraft] = useState({ absentDaily: "0", lateRate: "0" });
-  const [saving, setSaving] = useState<string | null>(null);
+  const [savingRates, setSavingRates] = useState(false);
+  const [ratesForm, setRatesForm] = useState({ absentRate: "", lateRate: "" });
+  const [ruleModalOpen, setRuleModalOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [rl, rt] = await Promise.all([
-        financialApiFetch<DeductionRule[]>("/finance/deduction-rules"),
+      const [r, rulesData] = await Promise.all([
         financialApiFetch<ShortageRates>("/finance/payroll/shortage-rates"),
+        financialApiFetch<DeductionRule[]>("/finance/payroll/deduction-rules"),
       ]);
-      setRules(Array.isArray(rl) ? rl : []);
-      setRateDraft({ absentDaily: String(rt.absentDaily), lateRate: String(rt.lateRate) });
+      setRates(r);
+      setRules(Array.isArray(rulesData) ? rulesData : []);
+      setRatesForm({ absentRate: String(r.absentDaily ?? ""), lateRate: String(r.lateRate ?? "") });
       setError("");
     } catch (e) {
       if (e instanceof ApiError) setError(e.message);
@@ -388,175 +422,89 @@ function DeductionsTab() {
 
   useEffect(() => { load(); }, [load]);
 
-  async function createRule() {
-    const v = Number(value);
-    if (name.trim() === "" || !Number.isFinite(v) || v < 0) return;
-    if (valueType === "PERCENTAGE" && v > 100) return;
-    setSaving("new");
-    try {
-      await financialApiFetch("/finance/deduction-rules", {
-        method: "POST",
-        body: JSON.stringify({ name: name.trim(), valueType, value: v }),
-      });
-      setName(""); setValue("");
-      await load();
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    } finally {
-      setSaving(null);
-    }
-  }
-
-  async function toggleRule(r: DeductionRule) {
-    setSaving(r.id);
-    try {
-      await financialApiFetch(`/finance/deduction-rules/${r.id}`, {
-        method: "PUT",
-        body: JSON.stringify({ isActive: !r.isActive }),
-      });
-      await load();
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    } finally {
-      setSaving(null);
-    }
-  }
-
-  async function deleteRule(r: DeductionRule) {
-    setSaving(r.id);
-    try {
-      await financialApiFetch(`/finance/deduction-rules/${r.id}`, { method: "DELETE" });
-      await load();
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    } finally {
-      setSaving(null);
-    }
-  }
-
   async function saveRates() {
-    const absentDaily = Number(rateDraft.absentDaily);
-    const lateRate = Number(rateDraft.lateRate);
-    if (!Number.isFinite(absentDaily) || absentDaily < 0 || !Number.isFinite(lateRate) || lateRate < 0) return;
-    setSaving("rates");
+    setSavingRates(true);
     try {
-      const rt = await financialApiFetch<ShortageRates>("/finance/payroll/shortage-rates", {
+      await financialApiFetch("/finance/payroll/shortage-rates", {
         method: "PUT",
-        body: JSON.stringify({ absentDaily, lateRate }),
+        body: JSON.stringify({ absentRate: Number(ratesForm.absentRate), lateRate: Number(ratesForm.lateRate) }),
       });
-      setRateDraft({ absentDaily: String(rt.absentDaily), lateRate: String(rt.lateRate) });
-      setError("");
+      await load();
     } catch (e) {
       if (e instanceof ApiError) setError(e.message);
     } finally {
-      setSaving(null);
+      setSavingRates(false);
+    }
+  }
+
+  async function deleteRule(id: string) {
+    try {
+      await financialApiFetch(`/finance/payroll/deduction-rules/${id}`, { method: "DELETE" });
+      await load();
+    } catch (e) {
+      if (e instanceof ApiError) setError(e.message);
     }
   }
 
   if (loading) return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>;
-  if (error && rules.length === 0) return <ErrorBlock message={error} onRetry={load} />;
+  if (error && !rates) return <ErrorBlock message={error} onRetry={load} />;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {error && <p className="text-sm text-destructive">{error}</p>}
+      <Card>
+        <CardHeader><CardTitle>{t("payroll.shortageCard")}</CardTitle></CardHeader>
+        <CardContent className="flex flex-wrap gap-3 items-end">
+          <div>
+            <Label>{t("payroll.absentPenalty")}</Label>
+            <Input value={ratesForm.absentRate} onChange={(e) => setRatesForm((f) => ({ ...f, absentRate: e.target.value }))} />
+          </div>
+          <div>
+            <Label>{t("payroll.latePenalty")}</Label>
+            <Input value={ratesForm.lateRate} onChange={(e) => setRatesForm((f) => ({ ...f, lateRate: e.target.value }))} />
+          </div>
+          <Button onClick={saveRates} disabled={savingRates}>{savingRates ? t("common.saving") : t("payroll.saveShortage")}</Button>
+        </CardContent>
+      </Card>
 
       <Card>
-        <CardHeader><CardTitle>{t("payroll.deductionsCard")}</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="space-y-2">
-              <Label htmlFor="rule-name">{t("payroll.ruleName")}</Label>
-              <Input id="rule-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("payroll.rulePlaceholder")} className="w-52" />
-            </div>
-            <div className="space-y-2">
-              <Label>{t("payroll.type")}</Label>
-              <Select value={valueType} onValueChange={(v) => { if (v) setValueType(v as DeductionValueType); }}>
-                <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="FIXED_AMOUNT">{t("payroll.typeFixed")}</SelectItem>
-                  <SelectItem value="PERCENTAGE">{t("payroll.typePercentage")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="rule-value">{t("payroll.value")}</Label>
-              <Input id="rule-value" type="number" min={0} value={value} onChange={(e) => setValue(e.target.value)} placeholder="0" className="w-32" />
-            </div>
-            <Button onClick={createRule} disabled={saving === "new"}>
-              <Plus className="h-4 w-4 mr-1" /> {saving === "new" ? t("payroll.adding") : t("payroll.addRule")}
-            </Button>
-          </div>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle>{t("payroll.deductionsCard")}</CardTitle>
+          <Button size="sm" onClick={() => setRuleModalOpen(true)}>
+            <Plus className="h-4 w-4 mr-1" /> {t("payroll.addRule")}
+          </Button>
+        </CardHeader>
+        <CardContent className="p-0">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("payroll.colName")}</TableHead>
                 <TableHead>{t("payroll.colType")}</TableHead>
                 <TableHead>{t("payroll.colValue")}</TableHead>
-                <TableHead>{t("payroll.colStatus")}</TableHead>
-                <TableHead />
+                <TableHead>{t("payroll.colActions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rules.map((r) => (
                 <TableRow key={r.id}>
                   <TableCell className="font-medium">{r.name}</TableCell>
-                  <TableCell>{r.valueType === "PERCENTAGE" ? t("payroll.typePercentage") : t("payroll.typeFixed")}</TableCell>
+                  <TableCell>{r.valueType}</TableCell>
                   <TableCell>{r.valueType === "PERCENTAGE" ? `${r.value}%` : money(r.value)}</TableCell>
                   <TableCell>
-                    <Badge variant={r.isActive ? "default" : "secondary"}>{r.isActive ? t("discounts.statusActive") : t("discounts.statusInactive")}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" disabled={saving === r.id} onClick={() => toggleRule(r)}>
-                        {r.isActive ? t("payroll.deactivate") : t("payroll.activate")}
-                      </Button>
-                      <Button size="sm" variant="ghost" disabled={saving === r.id} onClick={() => deleteRule(r)}>
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => deleteRule(r.id)}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
               {rules.length === 0 && (
-                <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">{t("payroll.noRules")}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">{t("payroll.noRules")}</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
-
-      <Card>
-        <CardHeader><CardTitle>{t("payroll.shortageCard")}</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="rate-absent">{t("payroll.absentPenalty")}</Label>
-              <Input
-                id="rate-absent"
-                type="number"
-                min={0}
-                value={rateDraft.absentDaily}
-                onChange={(e) => setRateDraft((d) => ({ ...d, absentDaily: e.target.value }))}
-              />
-              <p className="text-xs text-muted-foreground">{t("payroll.absentPenaltyNote")}</p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="rate-late">{t("payroll.latePenalty")}</Label>
-              <Input
-                id="rate-late"
-                type="number"
-                min={0}
-                value={rateDraft.lateRate}
-                onChange={(e) => setRateDraft((d) => ({ ...d, lateRate: e.target.value }))}
-              />
-              <p className="text-xs text-muted-foreground">{t("payroll.latePenaltyNote")}</p>
-            </div>
-          </div>
-          <Button onClick={saveRates} disabled={saving === "rates"}>
-            {saving === "rates" ? t("common.saving") : t("payroll.saveShortage")}
-          </Button>
-        </CardContent>
-      </Card>
+      <RuleTemplateDialog open={ruleModalOpen} onOpenChange={setRuleModalOpen} onSaved={load} />
     </div>
   );
 }

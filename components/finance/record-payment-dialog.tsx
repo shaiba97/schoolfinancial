@@ -5,8 +5,8 @@ import { useCurrency } from "@/components/portal/currency-provider";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet, SheetContent, SheetHeader, SheetTitle,
+} from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -386,10 +386,20 @@ export function RecordPaymentDialog({ onCreated, presetStudent, triggerLabel, op
           <Plus className="h-4 w-4 mr-1" />{triggerLabel ?? t("payModal.trigger")}
         </Button>
       )}
-      <Dialog open={isOpen} onOpenChange={(o) => { if (!o) { setOpen(false); reset(); } else setOpen(o); }}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>{t("payModal.title")}</DialogTitle></DialogHeader>
-          <div className="flex flex-col gap-4">
+      <Sheet open={isOpen} onOpenChange={(o) => { if (!o) { setOpen(false); reset(); } else setOpen(o); }}>
+        <SheetContent side="right" className="w-full sm:max-w-[780px] flex flex-col p-0">
+          <SheetHeader className="px-6 py-4 border-b border-border flex flex-row items-center justify-between gap-3 space-y-0">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded bg-primary text-primary-foreground flex items-center justify-center">
+                <Plus className="size-4" />
+              </div>
+              <div>
+                <SheetTitle className="text-[18px] font-semibold">{t("payModal.title")}</SheetTitle>
+                <p className="text-[13px] text-muted-foreground">Institutional Ledger Entry</p>
+              </div>
+            </div>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="pay-student">{t("payModal.student")}</Label>
               {studentId ? (
@@ -634,13 +644,22 @@ export function RecordPaymentDialog({ onCreated, presetStudent, triggerLabel, op
             )}
 
             {error && <p className="text-sm text-destructive">{error}</p>}
-
-            <Button onClick={handleSave} disabled={saving || !canSave}>
-              {saving ? t("payModal.recording") : t("payModal.recordBtn")}
-            </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+          <div className="px-6 py-3.5 border-t border-border bg-muted/30 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+            <div className="text-[13px] text-muted-foreground">
+              {selectedTarget ? `Selected: ${selectedTarget.label}` : "Select a student and target to continue."}
+            </div>
+            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+              <Button variant="outline" onClick={() => { setOpen(false); reset(); }} disabled={saving}>
+                {t("common.cancel")}
+              </Button>
+              <Button onClick={handleSave} disabled={saving || !canSave}>
+                {saving ? t("payModal.recording") : "Save Payment"}
+              </Button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

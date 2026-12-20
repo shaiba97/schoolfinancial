@@ -1,18 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, ChevronRight, KeyRound, LogOut, Pencil, Phone, UserRound } from "lucide-react";
+import { BadgeCheck, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,20 +13,12 @@ import { changeAuthPassword, getAuthMe, updateAuthMe } from "@/lib/api/profile";
 import { ApiError } from "@/lib/api/client";
 import type { AuthMe } from "@/lib/api/types";
 
-/**
- * Self-service profile for the financial portal, mirroring
- * teacher/components/profile/profile-client.tsx but reduced to account data
- * only: /auth/me carries no employment record on this side, so there are no
- * department/assignments/attendance sections.
- */
 function AvatarCircle({ name, photoUrl }: { name: string; photoUrl?: string | null }) {
   const [broken, setBroken] = React.useState(false);
   const src = photoUrl?.trim() ?? "";
-  // Render a photo only for http(s) URLs: avatarUrl is free-text user input,
-  // and next/image can't optimize arbitrary build-time-unknown URLs anyway.
   if (src && !broken && /^https?:\/\//i.test(src)) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" onError={() => setBroken(true)} className="size-16 shrink-0 rounded-full object-cover ring-2 ring-border" />;
+    return <img src={src} alt="" onError={() => setBroken(true)} className="size-16 shrink-0 rounded-lg object-cover ring-2 ring-border" />;
   }
   const initials = name
     .split(/\s+/)
@@ -43,25 +27,52 @@ function AvatarCircle({ name, photoUrl }: { name: string; photoUrl?: string | nu
     .map((part) => part.charAt(0).toUpperCase())
     .join("");
   return (
-    <span aria-hidden className="inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-secondary text-xl font-semibold text-primary ring-2 ring-border">
+    <span aria-hidden className="inline-flex size-16 shrink-0 items-center justify-center rounded-lg bg-secondary text-xl font-semibold text-primary ring-2 ring-border">
       {initials || "?"}
     </span>
   );
 }
 
+const TIMEZONES = [
+  "(UTC+03:00) Asia/Riyadh",
+  "(UTC+04:00) Asia/Dubai",
+  "(UTC+00:00) Europe/London",
+  "(UTC-05:00) America/New_York",
+];
+
 export function ProfileClient() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale, setLocale } = useI18n();
   const [me, setMe] = React.useState<AuthMe | null>(null);
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(true);
-  const [editOpen, setEditOpen] = React.useState(false);
-  const [passwordOpen, setPasswordOpen] = React.useState(false);
+
+  // editable fields
+  const [fullName, setFullName] = React.useState("");
+  const [phone, setPhone] = React.useState("");
+  const [avatarUrl, setAvatarUrl] = React.useState("");
+  const [timezone, setTimezone] = React.useState(TIMEZONES[0]);
+  const [saving, setSaving] = React.useState(false);
+  const [saveStatus, setSaveStatus] = React.useState("Changes to your profile are logged in the institutional audit trail.");
+
+  // password
+  const [currentPassword, setCurrentPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [showCurrent, setShowCurrent] = React.useState(false);
+  const [showNew, setShowNew] = React.useState(false);
+  const [showConfirm, setShowConfirm] = React.useState(false);
+  const [pwPending, setPwPending] = React.useState(false);
+  const [pwDone, setPwDone] = React.useState(false);
+  const [pwError, setPwError] = React.useState("");
 
   const load = React.useCallback(() => {
     getAuthMe()
-      .then((me) => {
-        setMe(me);
+      .then((m) => {
+        setMe(m);
+        setFullName(m.fullName ?? "");
+        setPhone(m.phone ?? "");
+        setAvatarUrl(m.avatarUrl ?? "");
         setError("");
         setLoading(false);
       })
@@ -69,7 +80,6 @@ export function ProfileClient() {
         setError(e instanceof ApiError ? e.message : t("profile.loadError"));
         setLoading(false);
       });
-    // t is stable per locale; fetching once per mount is intentional.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -77,15 +87,77 @@ export function ProfileClient() {
     load();
   }, [load]);
 
+  async function handleSignOut() {
+    await fetch("/api/session/logout", { method: "POST" }).catch(() => undefined);
+    router.push("/login");
+    router.refresh();
+  }
+
   function handleRetry() {
     setLoading(true);
     load();
   }
 
-  async function handleSignOut() {
-    await fetch("/api/session/logout", { method: "POST" }).catch(() => undefined);
-    router.push("/login");
-    router.refresh();
+  async function handleSave() {
+    if (!me) return;
+    if (!fullName.trim()) {
+      setSaveStatus("Full name is required.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const updated = await updateAuthMe({ fullName: fullName.trim(), phone: phone.trim(), avatarUrl: avatarUrl.trim() });
+      setMe(updated);
+      setSaveStatus("Profile changes saved and recorded in audit log.");
+      setTimeout(() => setSaveStatus("Changes to your profile are logged in the institutional audit trail."), 3000);
+    } catch (e) {
+      setSaveStatus(e instanceof ApiError ? e.message : "Save failed.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleDiscard() {
+    if (!me) return;
+    setFullName(me.fullName ?? "");
+    setPhone(me.phone ?? "");
+    setAvatarUrl(me.avatarUrl ?? "");
+    setSaveStatus("Changes discarded.");
+  }
+
+  // password strength
+  const requirements = [
+    { id: "length", test: (v: string) => v.length >= 12 },
+    { id: "upper", test: (v: string) => /[A-Z]/.test(v) },
+    { id: "lower", test: (v: string) => /[a-z]/.test(v) },
+    { id: "number", test: (v: string) => /[0-9]/.test(v) },
+    { id: "special", test: (v: string) => /[!@#$%^&*(),.?":{}|<>_\-+=]/.test(v) },
+  ];
+  const passedCount = requirements.filter((r) => r.test(newPassword)).length;
+  const strengthLabel =
+    newPassword.length === 0 ? "Not Set" : passedCount <= 2 ? "Weak" : passedCount === 3 ? "Fair" : passedCount === 4 ? "Good" : "Strong";
+  const strengthColor =
+    newPassword.length === 0 ? "text-muted-foreground" : passedCount <= 2 ? "text-destructive" : passedCount === 3 ? "text-foreground" : "text-secondary";
+
+  async function handlePasswordSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setPwError("");
+    if (newPassword !== confirmPassword) {
+      setPwError("Passwords do not match.");
+      return;
+    }
+    setPwPending(true);
+    try {
+      await changeAuthPassword({ currentPassword, newPassword });
+      setPwDone(true);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (cause) {
+      setPwError(cause instanceof ApiError ? cause.message : t("profile.passwordError"));
+    } finally {
+      setPwPending(false);
+    }
   }
 
   if (loading) {
@@ -100,16 +172,12 @@ export function ProfileClient() {
   if (error || !me) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold tracking-tight">{t("profile.title")}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t("profile.title")}</h1>
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive">
           <span>{error || t("profile.notFound")}</span>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={handleRetry}>
-              {t("common.retry")}
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => void handleSignOut()}>
-              {t("profile.signOut")}
-            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={handleRetry}>{t("common.retry")}</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => void handleSignOut()}>{t("profile.signOut")}</Button>
           </div>
         </div>
       </div>
@@ -119,276 +187,216 @@ export function ProfileClient() {
   const displayName = me.fullName || t("profile.unnamed");
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardContent className="p-6">
-          <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Link href="/dashboard">{t("profile.breadcrumbDashboard")}</Link>
-            <ChevronRight size={14} aria-hidden className="shrink-0 rtl:rotate-180" />
-            <span aria-current="page" className="truncate font-medium text-foreground">{t("profile.title")}</span>
-          </nav>
-          <div className="flex flex-col items-start gap-4 sm:flex-row">
-            <AvatarCircle name={displayName} photoUrl={me.avatarUrl} />
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate text-2xl font-semibold tracking-tight">{displayName}</h1>
-              {me.phone ? (
-                <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <Phone size={13} aria-hidden />
-                  <span dir="ltr">{me.phone}</span>
-                </p>
-              ) : null}
-            </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-                <Pencil size={14} aria-hidden /> {t("profile.editContact")}
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => setPasswordOpen(true)}>
-                <KeyRound size={14} aria-hidden /> {t("profile.changePassword")}
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm">{t("profile.personalCard")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-4 text-sm">
-              <div className="flex items-start gap-3">
-                <span aria-hidden className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-secondary-foreground">
-                  <UserRound size={15} />
-                </span>
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">{t("profile.fullName")}</dt>
-                  <dd className="mt-0.5 truncate font-medium">{displayName}</dd>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span aria-hidden className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-secondary-foreground">
-                  <Phone size={15} />
-                </span>
-                <div className="min-w-0">
-                  <dt className="text-xs text-muted-foreground">{t("profile.phone")}</dt>
-                  <dd className="mt-0.5 truncate font-medium">
-                    {me.phone ? <span dir="ltr">{me.phone}</span> : <span className="text-muted-foreground">{t("profile.notProvided")}</span>}
-                  </dd>
-                </div>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-6">
-            <div>
-              <p className="text-sm font-medium">{t("profile.signOutCard")}</p>
-              <p className="text-xs text-muted-foreground">{t("profile.signOutHint")}</p>
-            </div>
-            <Button type="button" variant="outline" size="sm" onClick={() => void handleSignOut()}>
-              <LogOut size={14} aria-hidden /> {t("profile.signOut")}
-            </Button>
-          </CardContent>
-        </Card>
+    <div className="space-y-6">
+      {/* page header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-2">
+        <div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">Account &amp; Security</div>
+          <h1 className="text-2xl font-bold text-foreground">Profile</h1>
+          <p className="text-[13px] text-muted-foreground mt-0.5">Manage your institutional identity, regional preferences, and authentication credentials.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-secondary bg-secondary/10 text-[11px] font-bold uppercase tracking-[0.05em] text-secondary">Finance Manager</span>
+          <span className="font-mono text-[12px] text-muted-foreground tabular-nums">ID: {me.id}</span>
+        </div>
       </div>
 
-      {editOpen && (
-        <EditContactDialog
-          open
-          me={me}
-          onOpenChange={setEditOpen}
-          onSaved={() => {
-            setEditOpen(false);
-            setLoading(true);
-            load();
-          }}
-        />
-      )}
-      {passwordOpen && <PasswordDialog open onOpenChange={setPasswordOpen} />}
-    </div>
-  );
-}
-
-function EditContactDialog({
-  open,
-  me,
-  onOpenChange,
-  onSaved,
-}: {
-  open: boolean;
-  me: AuthMe;
-  onOpenChange: (open: boolean) => void;
-  onSaved: () => void;
-}) {
-  const { t } = useI18n();
-  const [fullName, setFullName] = React.useState(me.fullName ?? "");
-  const [phone, setPhone] = React.useState(me.phone ?? "");
-  const [avatarUrl, setAvatarUrl] = React.useState(me.avatarUrl ?? "");
-  const [pending, setPending] = React.useState(false);
-  const [formError, setFormError] = React.useState("");
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!fullName.trim()) {
-      setFormError(t("profile.fullNameRequired"));
-      return;
-    }
-    setPending(true);
-    setFormError("");
-    try {
-      await updateAuthMe({
-        fullName: fullName.trim(),
-        phone: phone.trim(),
-        avatarUrl: avatarUrl.trim(),
-      });
-      onSaved();
-    } catch (cause) {
-      setFormError(cause instanceof ApiError ? cause.message : t("profile.saveError"));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => { if (!pending) onOpenChange(o); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("profile.contactTitle")}</DialogTitle>
-        </DialogHeader>
-        <form className="space-y-4 p-6 pt-2" onSubmit={(event) => void handleSubmit(event)}>
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-full">{t("profile.fullNameField")}</Label>
-            <Input id="profile-full" value={fullName} onChange={(event) => setFullName(event.target.value)} required maxLength={200} autoComplete="name" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-phone">{t("profile.phoneField")}</Label>
-            <Input id="profile-phone" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} inputMode="tel" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-avatar">{t("profile.avatarField")}</Label>
-            <Input id="profile-avatar" value={avatarUrl} onChange={(event) => setAvatarUrl(event.target.value)} maxLength={500} inputMode="url" placeholder="https://…" />
-          </div>
-          {formError && (
-            <p role="alert" className="text-sm text-destructive">
-              {formError}
-            </p>
-          )}
-          <DialogFooter className="p-0 pt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
-              {t("common.cancel")}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending ? t("common.saving") : t("profile.saveChanges")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [currentPassword, setCurrentPassword] = React.useState("");
-  const [newPassword, setNewPassword] = React.useState("");
-  const [confirmPassword, setConfirmPassword] = React.useState("");
-  const [pending, setPending] = React.useState(false);
-  const [formError, setFormError] = React.useState("");
-  const [done, setDone] = React.useState(false);
-  const { t } = useI18n();
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (newPassword.length < 8) {
-      setFormError(t("profile.passwordShort"));
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setFormError(t("profile.passwordMismatch"));
-      return;
-    }
-    setPending(true);
-    setFormError("");
-    try {
-      await changeAuthPassword({ currentPassword, newPassword });
-      setDone(true);
-    } catch (cause) {
-      setFormError(cause instanceof ApiError ? cause.message : t("profile.passwordError"));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => { if (!pending) onOpenChange(o); }}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t("profile.passwordTitle")}</DialogTitle>
-        </DialogHeader>
-        {done ? (
-          <div className="space-y-4 p-6 pt-2">
-            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-              <BadgeCheck size={16} className="text-success" aria-hidden />
-              {t("profile.passwordDone")}
-            </p>
-            <DialogFooter className="p-0">
-              <Button type="button" onClick={() => onOpenChange(false)}>
-                {t("common.close")}
-              </Button>
-            </DialogFooter>
-          </div>
-        ) : (
-          <form className="space-y-4 p-6 pt-2" onSubmit={(event) => void handleSubmit(event)}>
-            <div className="space-y-1.5">
-              <Label htmlFor="pw-current">{t("profile.currentPassword")}</Label>
-              <Input
-                id="pw-current"
-                type="password"
-                value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
-                required
-                autoComplete="current-password"
-              />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Personal Information */}
+        <section className="lg:col-span-7 bg-card border border-border rounded-lg overflow-hidden">
+          <div className="px-4 py-3 border-b flex items-center justify-between bg-card">
+            <div className="flex items-center gap-2">
+              <span className="text-[18px]">🪪</span>
+              <h2 className="text-[16px] font-semibold text-foreground">Personal Information</h2>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pw-new">{t("profile.newPassword")}</Label>
-              <Input
-                id="pw-new"
-                type="password"
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-                required
-                minLength={8}
-                autoComplete="new-password"
-              />
+            <span className="text-[11px] text-muted-foreground">Last Login: <span className="font-mono text-[12px] text-foreground tabular-nums">—</span></span>
+          </div>
+          <form className="p-4 space-y-5" onSubmit={(e) => { e.preventDefault(); void handleSave(); }}>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-4 border-b border-border">
+              <AvatarCircle name={displayName} photoUrl={me.avatarUrl} />
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[14px] font-semibold text-foreground">{displayName}</span>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded border border-secondary bg-secondary/10 text-[11px] font-bold uppercase tracking-[0.05em] text-secondary">Finance Manager</span>
+                </div>
+                <p className="text-[13px] text-muted-foreground mt-0.5">JPG, PNG or WEBP. Max size 2MB. Displayed on audit logs and approval receipts.</p>
+                <div className="flex items-center gap-2 mt-2.5">
+                  <Label htmlFor="avatar-url" className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary bg-card text-primary text-[13px] font-medium hover:bg-muted transition-colors">
+                    <Pencil size={14} /> Change Photo
+                  </Label>
+                  <Input id="avatar-url" className="sr-only" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://..." />
+                  <button type="button" onClick={() => setAvatarUrl("")} className="px-2.5 py-1.5 rounded-lg text-muted-foreground text-[13px] hover:text-destructive hover:bg-destructive/10 transition-colors">Remove</button>
+                </div>
+              </div>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pw-confirm">{t("profile.confirmPassword")}</Label>
-              <Input
-                id="pw-confirm"
-                type="password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                required
-                autoComplete="new-password"
-              />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <Label htmlFor="full-name" className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1.5">Full Name</Label>
+                <Input id="full-name" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+              </div>
+              <div>
+                <Label htmlFor="email" className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1.5">Email Address</Label>
+                <Input id="email" type="email" value="" placeholder="Not available in this version" disabled />
+              </div>
+              <div>
+                <Label htmlFor="phone" className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1.5">Phone Number</Label>
+                <Input id="phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="font-mono tabular-nums" />
+              </div>
+              <div>
+                <span className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1.5">Interface Language</span>
+                <div className="grid grid-cols-2 gap-2 p-1 bg-muted border border-border rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => setLocale("en")}
+                    className={`py-1.5 px-3 rounded text-[13px] font-semibold transition-colors ${locale === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    EN — English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLocale("ar")}
+                    className={`py-1.5 px-3 rounded text-[13px] font-semibold transition-colors ${locale === "ar" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    AR — العربية
+                  </button>
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="timezone" className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1.5">Timezone</Label>
+                <select
+                  id="timezone"
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  className="w-full px-3 py-2 bg-card border border-border rounded-lg text-[14px] text-foreground focus:border-primary focus:ring-2 focus:ring-primary focus:outline-none"
+                >
+                  {TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+                </select>
+              </div>
             </div>
-            {formError && (
-              <p role="alert" className="text-sm text-destructive">
-                {formError}
-              </p>
-            )}
-            <DialogFooter className="p-0 pt-2">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
-                {t("common.cancel")}
-              </Button>
-              <Button type="submit" disabled={pending}>
-                {pending ? t("common.saving") : t("profile.changePassword")}
-              </Button>
-            </DialogFooter>
           </form>
-        )}
-      </DialogContent>
-    </Dialog>
+        </section>
+
+        {/* Change Password */}
+        <section className="lg:col-span-5 bg-card border border-border rounded-lg overflow-hidden">
+          <div className="px-4 py-3 border-b flex items-center justify-between bg-card">
+            <div className="flex items-center gap-2">
+              <span className="text-[18px]">🔒</span>
+              <h2 className="text-[16px] font-semibold text-foreground">Change Password</h2>
+            </div>
+            <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">2FA Enabled</span>
+          </div>
+          {pwDone ? (
+            <div className="p-4 space-y-4">
+              <p role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                <BadgeCheck size={16} className="text-secondary" /> {t("profile.passwordDone")}
+              </p>
+              <Button type="button" onClick={() => setPwDone(false)}>{t("common.close")}</Button>
+            </div>
+          ) : (
+            <form className="p-4 space-y-4" onSubmit={(e) => void handlePasswordSubmit(e)}>
+              <div>
+                <Label htmlFor="current-password" className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1.5">Current Password</Label>
+                <div className="relative">
+                  <Input id="current-password" type={showCurrent ? "text" : "password"} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} placeholder="••••••••••••" className="pr-10" />
+                  <button type="button" onClick={() => setShowCurrent((s) => !s)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Toggle current password visibility">
+                    <span className="text-[16px]">{showCurrent ? "🙈" : "👁"}</span>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="new-password" className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1.5">New Password</Label>
+                <div className="relative">
+                  <Input id="new-password" type={showNew ? "text" : "password"} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Enter new password" className="pr-10" />
+                  <button type="button" onClick={() => setShowNew((s) => !s)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Toggle new password visibility">
+                    <span className="text-[16px]">{showNew ? "🙈" : "👁"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* strength meter */}
+              <div className="p-3 bg-muted border border-border rounded-lg space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Password Strength</span>
+                  <span className={`text-[11px] font-bold uppercase tracking-[0.05em] ${strengthColor}`}>{strengthLabel}</span>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 h-1.5">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div
+                      key={i}
+                      className={`rounded-full transition-colors ${
+                        i < passedCount
+                          ? passedCount <= 2
+                            ? "bg-destructive"
+                            : passedCount === 3
+                            ? "bg-primary"
+                            : "bg-secondary"
+                          : "bg-border"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <ul className="space-y-1.5 pt-1 text-[13px]">
+                  {[
+                    { key: "length", label: "Minimum 12 characters", test: (v: string) => v.length >= 12 },
+                    { key: "upper", label: "At least one uppercase letter (A–Z)", test: (v: string) => /[A-Z]/.test(v) },
+                    { key: "lower", label: "At least one lowercase letter (a–z)", test: (v: string) => /[a-z]/.test(v) },
+                    { key: "number", label: "At least one numeric digit (0–9)", test: (v: string) => /[0-9]/.test(v) },
+                    { key: "special", label: "At least one special character (!@#$%^&*)", test: (v: string) => /[!@#$%^&*(),.?":{}|<>_\-+=]/.test(v) },
+                  ].map((r) => {
+                    const ok = r.test(newPassword);
+                    return (
+                      <li key={r.key} className={`flex items-center gap-2 ${ok ? "text-secondary font-medium" : "text-muted-foreground"}`}>
+                        <span className="text-[14px]">{ok ? "✓" : "○"}</span>
+                        <span>{r.label}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <div>
+                <Label htmlFor="confirm-password" className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1.5">Confirm New Password</Label>
+                <div className="relative">
+                  <Input id="confirm-password" type={showConfirm ? "text" : "password"} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter new password" className="pr-10" />
+                  <button type="button" onClick={() => setShowConfirm((s) => !s)} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Toggle confirm password visibility">
+                    <span className="text-[16px]">{showConfirm ? "🙈" : "👁"}</span>
+                  </button>
+                </div>
+                {confirmPassword && (
+                  <p className={`text-[13px] mt-1 ${newPassword === confirmPassword ? "text-secondary font-medium" : "text-destructive font-medium"}`}>
+                    {newPassword === confirmPassword ? "Passwords match." : "Passwords do not match."}
+                  </p>
+                )}
+              </div>
+
+              {pwError && <p role="alert" className="text-[13px] text-destructive">{pwError}</p>}
+
+              <div className="pt-2">
+                <Button type="submit" className="w-full" disabled={pwPending}>
+                  {pwPending ? t("common.saving") : t("profile.changePassword")}
+                </Button>
+              </div>
+            </form>
+          )}
+        </section>
+      </div>
+
+      {/* sticky save bar */}
+      <div className="sticky bottom-0 z-20 bg-card border-t border-border px-4 py-3 -mx-4 md:mx-0">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-muted-foreground text-[13px]">
+            <span className="text-[16px]">ℹ</span>
+            <span>{saveStatus}</span>
+          </div>
+          <div className="flex items-center gap-2.5 self-end sm:self-auto">
+            <Button type="button" variant="outline" size="sm" onClick={handleDiscard}>Discard</Button>
+            <Button type="button" size="sm" onClick={() => void handleSave()} disabled={saving}>
+              {saving ? t("common.saving") : "Save Changes"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

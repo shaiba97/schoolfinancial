@@ -8,13 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Download, Search } from "lucide-react";
 import { financialApiFetch } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
@@ -63,6 +63,13 @@ function rangeLabel(from: string, to: string): string {
   return from === to ? from : `${from} → ${to}`;
 }
 
+const HUB_GROUPS: { title: string; icon: string; count: string; items: string[] }[] = [
+  { title: "Fees", icon: "payments", count: "05", items: ["Collection Summary", "Outstanding & Aging", "Installment Compliance", "All Students' Financial Status", "Discounts & Scholarships"] },
+  { title: "Cash", icon: "account_balance", count: "03", items: ["Daily Collection & Closing", "Payments by Method", "Cash Flow"] },
+  { title: "Expenses", icon: "trending_down", count: "03", items: ["By Category", "Budget vs Actual", "Ledger"] },
+  { title: "Payroll, Summary & Audit", icon: "fact_check", count: "05", items: ["Payroll: Monthly Payroll", "Payroll: Payment History", "Summary: Income Statement", "Exams: Blocked Students & Exceptions", "Audit: Financial Activity Log"] },
+];
+
 export default function ReportsPage() {
   return (
     <Suspense fallback={<div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>}>
@@ -84,6 +91,8 @@ function ReportsContent() {
   const [exportOpen, setExportOpen] = useState(false);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [rows, setRows] = useState<LedgerRow[]>([]);
+  const [activeReport, setActiveReport] = useState("Outstanding & Aging");
+  const [selectedHub, setSelectedHub] = useState<string | null>("Outstanding & Aging");
 
   useEffect(() => {
     const p = searchParams.get("tab");
@@ -128,40 +137,132 @@ function ReportsContent() {
 
   useEffect(() => { loadSummary(); loadLedger(); }, [loadSummary, loadLedger]);
 
+  function pickReport(name: string) {
+    setSelectedHub(name);
+    setActiveReport(name);
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">{t("reports.title")}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={preset} onValueChange={(v) => { if (v) changePreset(v); }}>
-            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="today">{t("reports.presetToday")}</SelectItem>
-              <SelectItem value="week">{t("reports.presetWeek")}</SelectItem>
-              <SelectItem value="month">{t("reports.presetMonth")}</SelectItem>
-              <SelectItem value="custom">{t("reports.presetCustom")}</SelectItem>
-            </SelectContent>
-          </Select>
-          {preset === "custom" && (
-            <>
-              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
-              <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
-            </>
-          )}
-          <Button size="sm" onClick={() => setExportOpen(true)}>
-            <Download className="h-4 w-4 mr-1" /> {t("reports.export")}
-          </Button>
+      {/* Reports Hub */}
+      <section aria-label="Reports Hub" id="reports-hub-section">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Reports Hub — Grouped by Area</h2>
+          <span className="text-[13px] text-muted-foreground">16 Standard Institutional Reports</span>
         </div>
-      </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          {HUB_GROUPS.map((g) => (
+            <Card key={g.title}>
+              <CardHeader className="flex flex-row items-center justify-between pb-2 border-b">
+                <div className="flex items-center gap-2">
+                  <span className="text-[18px] text-foreground">{g.icon === "payments" ? "💳" : g.icon === "account_balance" ? "🏦" : g.icon === "trending_down" ? "📉" : "✅"}</span>
+                  <CardTitle className="text-[16px] font-semibold">{g.title}</CardTitle>
+                </div>
+                <span className="font-mono text-[13px] text-muted-foreground">{g.count}</span>
+              </CardHeader>
+              <CardContent className="p-2">
+                <ul className="flex flex-col gap-1">
+                  {g.items.map((name) => (
+                    <li key={name}>
+                      <button
+                        type="button"
+                        onClick={() => pickReport(name)}
+                        className={`w-full text-left px-2 py-1.5 rounded text-[13px] flex items-center justify-between transition-colors ${
+                          selectedHub === name
+                            ? "bg-muted text-primary font-bold border-l-2 border-primary"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        }`}
+                      >
+                        <span>{name}</span>
+                        <span className="text-[16px]">›</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
 
-      <Tabs value={tab} onValueChange={(v) => { if (v) changeTab(v); }} className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="summary">{t("reports.tabSummary")}</TabsTrigger>
-          <TabsTrigger value="ledger">{t("reports.tabLedger")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="summary"><SummaryTab summary={summary} /></TabsContent>
-        <TabsContent value="ledger"><LedgerTab rows={rows} /></TabsContent>
-      </Tabs>
+      {/* Active Report Viewer */}
+      <section aria-label="Active Report Viewer" className="bg-card border border-border rounded-lg flex flex-col">
+        <div className="p-4 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-col gap-0.5">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Active Report Viewer</span>
+              <span className="px-2 py-0.5 rounded border border-border bg-muted text-[11px] font-bold uppercase tracking-[0.05em] text-foreground">LIVE LEDGER</span>
+            </div>
+            <h2 className="text-2xl font-bold text-foreground" id="active-report-title">{activeReport}</h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2" id="viewer-actions">
+            <Button variant="outline" size="sm" onClick={() => setExportOpen(true)}>
+              <Download className="size-4 mr-1" /> Export Excel
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => window.print()}>
+              Print (A4)
+            </Button>
+            <Button size="sm" onClick={() => window.print()}>
+              Save PDF
+            </Button>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="p-4 bg-muted border-b grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Period</label>
+            <Select value={preset} onValueChange={(v) => { if (v) changePreset(v); }}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="today">{t("reports.presetToday")}</SelectItem>
+                <SelectItem value="week">{t("reports.presetWeek")}</SelectItem>
+                <SelectItem value="month">{t("reports.presetMonth")}</SelectItem>
+                <SelectItem value="custom">{t("reports.presetCustom")}</SelectItem>
+              </SelectContent>
+            </Select>
+            {preset === "custom" && (
+              <div className="flex gap-2 mt-1">
+                <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" />
+                <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" />
+              </div>
+            )}
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Ledger Type</label>
+            <Select value={tab} onValueChange={(v) => { if (v) changeTab(v); }}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="summary">{t("reports.tabSummary")}</SelectItem>
+                <SelectItem value="ledger">{t("reports.tabLedger")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Level</label>
+            <Select disabled>
+              <SelectTrigger><SelectValue placeholder="All Levels" /></SelectTrigger>
+              <SelectContent><SelectItem value="all">All Levels</SelectItem></SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Grade / Class</label>
+            <Select disabled>
+              <SelectTrigger><SelectValue placeholder="All Grades" /></SelectTrigger>
+              <SelectContent><SelectItem value="all">All Grades</SelectItem></SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <Tabs value={tab} onValueChange={(v) => { if (v) changeTab(v); }} className="space-y-4 p-4">
+          <TabsContent value="summary">
+            <SummaryView summary={summary} />
+          </TabsContent>
+          <TabsContent value="ledger">
+            <LedgerView rows={rows} />
+          </TabsContent>
+        </Tabs>
+      </section>
 
       <ExportReportModal
         open={exportOpen}
@@ -174,30 +275,28 @@ function ReportsContent() {
   );
 }
 
-function SummaryTab({ summary }: { summary: ReportSummary | null }) {
+function SummaryView({ summary }: { summary: ReportSummary | null }) {
   const { money } = useCurrency();
   const { t } = useI18n();
-  if (!summary) {
-    return <div className="space-y-3">{[1, 2].map((i) => <Skeleton key={i} className="h-24 w-full" />)}</div>;
-  }
+  if (!summary) return <div className="text-center py-12 text-muted-foreground">No summary data.</div>;
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
-          <CardHeader><CardTitle className="text-sm text-muted-foreground">{t("reports.totalCollections")}</CardTitle></CardHeader>
-          <CardContent className="text-2xl font-bold text-success">{money(summary.collections)}</CardContent>
+          <CardHeader><CardTitle className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">{t("reports.totalCollections")}</CardTitle></CardHeader>
+          <CardContent className="text-2xl font-bold font-mono tabular-nums">{money(summary.collections)}</CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-sm text-muted-foreground">{t("reports.totalExpenses")}</CardTitle></CardHeader>
-          <CardContent className="text-2xl font-bold text-destructive">{money(summary.expenses)}</CardContent>
+          <CardHeader><CardTitle className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">{t("reports.totalExpenses")}</CardTitle></CardHeader>
+          <CardContent className="text-2xl font-bold font-mono tabular-nums text-destructive">{money(summary.expenses)}</CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-sm text-muted-foreground">{t("reports.totalDiscounts")}</CardTitle></CardHeader>
-          <CardContent className="text-2xl font-bold text-secondary">{money(summary.discounts)}</CardContent>
+          <CardHeader><CardTitle className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">{t("reports.totalDiscounts")}</CardTitle></CardHeader>
+          <CardContent className="text-2xl font-bold font-mono tabular-nums text-secondary">{money(summary.discounts)}</CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-sm text-muted-foreground">{t("reports.netCashFlow")}</CardTitle></CardHeader>
-          <CardContent className="text-2xl font-bold">{money(summary.net)}</CardContent>
+          <CardHeader><CardTitle className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">{t("reports.netCashFlow")}</CardTitle></CardHeader>
+          <CardContent className="text-2xl font-bold font-mono tabular-nums">{money(summary.net)}</CardContent>
         </Card>
       </div>
       <Card>
@@ -232,7 +331,7 @@ function SummaryTab({ summary }: { summary: ReportSummary | null }) {
   );
 }
 
-function LedgerTab({ rows }: { rows: LedgerRow[] }) {
+function LedgerView({ rows }: { rows: LedgerRow[] }) {
   const { money } = useCurrency();
   const { t, locale } = useI18n();
   const [type, setType] = useState("all");
@@ -249,6 +348,8 @@ function LedgerTab({ rows }: { rows: LedgerRow[] }) {
     return true;
   }), [rows, type, search]);
 
+  const total = useMemo(() => filtered.reduce((s, r) => s + r.amount, 0), [filtered]);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
@@ -263,12 +364,7 @@ function LedgerTab({ rows }: { rows: LedgerRow[] }) {
         </Select>
         <div className="relative flex-1 min-w-52">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            placeholder={t("reports.ledgerSearch")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <Input className="pl-9" placeholder={t("reports.ledgerSearch")} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
       </div>
       <Card>
@@ -299,9 +395,7 @@ function LedgerTab({ rows }: { rows: LedgerRow[] }) {
                     {r.ref && <p className="text-xs text-muted-foreground">{r.ref}</p>}
                   </TableCell>
                   <TableCell><Badge variant="outline">{r.channel}</Badge></TableCell>
-                  <TableCell className={`text-right font-medium ${r.amount < 0 ? "text-destructive" : "text-success"}`}>
-                    {money(r.amount)}
-                  </TableCell>
+                  <TableCell className={`text-right font-medium ${r.amount < 0 ? "text-destructive" : "text-success"}`}>{money(r.amount)}</TableCell>
                   <TableCell>{r.by}</TableCell>
                 </TableRow>
               ))}
@@ -309,6 +403,13 @@ function LedgerTab({ rows }: { rows: LedgerRow[] }) {
                 <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">{t("reports.noneTransactions")}</TableCell></TableRow>
               )}
             </TableBody>
+            <tfoot>
+              <TableRow className="bg-muted border-t-2 border-primary font-bold">
+                <TableCell colSpan={4} className="text-[11px] font-bold uppercase tracking-[0.05em]">Totals ({filtered.length})</TableCell>
+                <TableCell className={`text-right font-mono tabular-nums ${total < 0 ? "text-destructive" : "text-success"}`}>{money(total)}</TableCell>
+                <TableCell />
+              </TableRow>
+            </tfoot>
           </Table>
         </CardContent>
       </Card>
