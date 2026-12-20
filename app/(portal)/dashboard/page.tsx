@@ -15,6 +15,7 @@ import {
 } from "@/lib/api/types";
 import { TopBar } from "@/components/portal/topbar";
 import { Button } from "@/components/ui/button";
+import { Plus, Printer, Download, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -238,8 +239,8 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 no-print">
-            <Button type="button" className="px-3.5 py-2 rounded-lg bg-primary text-on-primary font-body-sm text-body-sm font-medium hover:bg-primary-container focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 flex items-center gap-1.5">
-              <svg className="h-4 w-4" style={{ fontSize: "18px" }} viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            <Button type="button" className="px-3.5 py-2 rounded-lg font-body-sm text-body-sm font-medium flex items-center gap-1.5">
+              <Plus className="h-4 w-4" />
               <span>{locale === "ar" ? "تسجيل مدفوعة" : "Record Payment"}</span>
             </Button>
             <Button type="button" variant="outline" className="px-3.5 py-2 rounded-lg bg-surface-container-lowest border border-primary text-primary font-body-sm text-body-sm font-medium hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
@@ -252,7 +253,7 @@ export default function DashboardPage() {
               {locale === "ar" ? "إضافة خصم" : "Add Discount"}
             </Button>
             <Button type="button" variant="outline" className="px-3 py-2 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-body-sm text-body-sm font-medium hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 flex items-center gap-1.5" onClick={handlePrint}>
-              <svg className="h-4 w-4" style={{ fontSize: "18px" }} viewBox="0 0 24 24" fill="currentColor"><path d="M19 8H5c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-7 7V3.5L18.5 9H13z"/></svg>
+              <Printer className="h-4 w-4" />
               <span>{locale === "ar" ? "طباعة" : "Print"}</span>
             </Button>
           </div>
@@ -742,10 +743,7 @@ export default function DashboardPage() {
                   onClick={() => router.push(item.href)}
                 >
                   <span>{item.label}</span>
-                  <svg className="h-4 w-4 text-on-surface-variant shrink-0" style={{ fontSize: "18px" }} viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
-                    <path d="M12 18h.01z"/>
-                  </svg>
+                  <Download className="h-4 w-4 text-on-surface-variant shrink-0" />
                 </Button>
               ))}
             </div>
@@ -765,9 +763,7 @@ export default function DashboardPage() {
           onClick={() => (document.getElementById("liveToast") as HTMLElement).style.display = "none"}
           type="button"
         >
-          <svg className="h-4 w-4" style={{ fontSize: "18px" }} viewBox="0 0 24 24" fill="currentColor">
-            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
-          </svg>
+          <X className="h-4 w-4" />
         </button>
       </div>
     </>
