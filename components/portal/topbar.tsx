@@ -3,14 +3,14 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  Search,
   Bell,
-  ChevronDown,
   LogOut,
   User,
+  Download,
+  Settings,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/locale-provider";
-import { useCurrency } from "@/components/portal/currency-provider";
-import { LanguageToggle } from "@/components/portal/language-toggle";
 import { financialApiFetch } from "@/lib/api/client";
 import { getAuthMe } from "@/lib/api/profile";
 import type { AcademicYear, AuthMe } from "@/lib/api/types";
@@ -22,94 +22,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-interface TopBarProps {
-  userName?: string;
-  userInitials?: string;
-}
-
-function AcademicYearSelect({
-  years,
-  selectedId,
-  onSelect,
-  locale,
-  loading,
-}: {
-  years: AcademicYear[];
-  selectedId: string;
-  onSelect: (id: string) => void;
-  locale: string;
-  loading: boolean;
-}) {
-  const [open, setOpen] = React.useState(false);
-  const yearName = years.find((y) => y.id === selectedId)?.name;
-
-  return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger className="inline-flex">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground focus:text-foreground"
-        >
-          {loading ? (
-            <Skeleton className="h-4 w-16" />
-          ) : (
-            <>
-              <span className="text-muted-foreground">{yearName}</span>
-              <ChevronDown className="size-3" />
-            </>
-          )}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-48 text-sm">
-        <DropdownMenuLabel className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          {locale === "ar" ? "العام الدراسي" : "Academic Year"}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator className="border-border" />
-        {years.map((y) => (
-          <DropdownMenuItem
-            key={y.id}
-            onClick={() => {
-              onSelect(y.id);
-              setOpen(false);
-            }}
-            className={cn(
-              "text-sm font-medium",
-              y.id === selectedId && "text-primary"
-            )}
-          >
-            <span className="flex items-center justify-between gap-2">
-              <span>{y.name}</span>
-              {y.isCurrent && (
-                <Badge
-                  variant="secondary"
-                  className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0"
-                >
-                  {locale === "ar" ? "نشط" : "Active"}
-                </Badge>
-              )}
-            </span>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-export function TopBar({ userName, userInitials }: TopBarProps) {
+export function TopBar() {
   const router = useRouter();
-  const { locale } = useI18n();
-  const { currency } = useCurrency();
+  const { t, locale, setLocale } = useI18n();
   const [years, setYears] = React.useState<AcademicYear[]>([]);
   const [selectedYearId, setSelectedYearId] = React.useState("");
+  const [selectedYearName, setSelectedYearName] = React.useState("");
   const [user, setUser] = React.useState<AuthMe | null>(null);
   const [loadingYears, setLoadingYears] = React.useState(true);
+  const [searchValue, setSearchValue] = React.useState("");
 
   React.useEffect(() => {
     let active = true;
@@ -125,7 +49,11 @@ export function TopBar({ userName, userInitials }: TopBarProps) {
           const filtered = Array.isArray(ys)
             ? ys.filter((y) => y.isCurrent)
             : [];
-          setSelectedYearId(filtered[0]?.id ?? "");
+          const chosen = filtered[0] ?? ys[0];
+          if (chosen) {
+            setSelectedYearId(chosen.id);
+            setSelectedYearName(chosen.name);
+          }
           setUser(u);
         }
       })
@@ -138,8 +66,10 @@ export function TopBar({ userName, userInitials }: TopBarProps) {
     };
   }, []);
 
-  function handleYearSelect(id: string) {
+  function handleYearChange(id: string) {
+    const chosen = years.find((y) => y.id === id);
     setSelectedYearId(id);
+    setSelectedYearName(chosen?.name ?? "");
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem("fin_academic_year", id);
@@ -149,81 +79,121 @@ export function TopBar({ userName, userInitials }: TopBarProps) {
     }
   }
 
-  const nameSource = userInitials ?? userName ?? "";
-  const initials =
-    nameSource
-      ? nameSource
-          .split(" ")
-          .slice(0, 2)
-          .map((p) => p[0])
-          .join("")
-          .toUpperCase()
-      : "?";
-
-  const displayName =
-    userName ?? user?.fullName ?? (locale === "ar" ? "المستخدم" : "User");
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    if (!searchValue.trim()) return;
+    router.push(`/students?search=${encodeURIComponent(searchValue.trim())}`);
+  }
 
   return (
-    <div className="hidden lg:flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2 lg:px-6">
-      <div className="flex items-center gap-2">
-        <AcademicYearSelect
-          years={years}
-          selectedId={selectedYearId}
-          onSelect={handleYearSelect}
-          locale={locale}
-          loading={loadingYears}
-        />
-        <Badge
-          variant="outline"
-          className={cn(
-            "border-success/40 bg-success/5 text-success text-[11px] font-bold uppercase tracking-[0.05em] px-2 py-0",
-            locale === "ar" && "rtl:ml-1"
-          )}
-        >
-          {locale === "ar" ? "مباشر" : "Live"}
-        </Badge>
+    <header className="sticky top-0 z-20 w-full bg-surface-container-lowest border-b border-outline-variant px-4 lg:px-margin-page py-density-compact flex justify-between items-center gap-4">
+      {/* Left: Breadcrumb + Global Student Search */}
+      <div className="flex items-center gap-6 min-w-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="font-title-sm text-title-sm font-bold text-on-surface tracking-tight">
+            {locale === "ar" ? "الشؤون المالية / لوحة القيادة" : "Financial Affairs / Dashboard"}
+          </span>
+        </div>
+        <form className="hidden md:flex items-center relative w-72" onSubmit={handleSearch}>
+          <Search className="absolute left-2.5 h-4 w-4 text-on-surface-variant pointer-events-none" />
+          <input
+            className="w-full pl-9 pr-3 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            placeholder={locale === "ar" ? "ابحث برقم الطالب أو اسمه أو رقم الاست receipt…" : "Search student ID, name, or receipt..."}
+            type="text"
+            value={searchValue}
+            onChange={(e) => setSearchValue(e.target.value)}
+          />
+        </form>
       </div>
 
-      <div className="flex items-center gap-2">
-        <LanguageToggle className="border-0 bg-transparent shadow-none" />
+      {/* Right: Academic Year, Live, EN/AR, Notifications, User Menu */}
+      <div className="flex items-center gap-3 shrink-0">
+        {/* Academic Year Selector */}
+        <div className="relative">
+          <select
+            aria-label={t("header.academicYear")}
+            className="appearance-none bg-surface-container-lowest border border-outline-variant rounded-lg pl-3 pr-8 py-1.5 font-data-mono text-data-mono text-on-surface focus:outline-none focus:border-primary cursor-pointer"
+            value={selectedYearId}
+            onChange={(e) => handleYearChange(e.target.value)}
+          >
+            {loadingYears ? (
+              <option disabled>—</option>
+            ) : (
+              years.map((y) => (
+                <option key={y.id} value={y.id}>
+                  {y.name}
+                </option>
+              ))
+            )}
+          </select>
+          {!loadingYears && years.length > 0 && (
+            <svg className="absolute right-1.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none text-on-surface-variant" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          )}
+        </div>
 
-        {/* Notifications — financial portal has no notification endpoint */}
+        {/* Live Indicator */}
+        <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-secondary bg-secondary-container/20 text-secondary">
+          <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
+          <span className="font-label-caps text-label-caps">{locale === "ar" ? "مباشر" : "Live"}</span>
+        </div>
+
+        {/* EN/AR Toggle */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface"
+          onClick={() => setLocale(locale === "en" ? "ar" : "en")}
+          title={t("header.language")}
+        >
+          <Download className="h-4 w-4" />
+          <span className="font-label-caps text-label-caps">
+            {locale === "ar" ? "AR" : "EN"}
+          </span>
+        </Button>
+
+        {/* Notifications */}
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="size-8 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={locale === "ar" ? "الإشعارات" : "Notifications"}
+          className="relative p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface"
+          aria-label={t("header.notifications")}
         >
-          <Bell className="size-4" />
+          <Bell className="h-4 w-4" />
+          <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-error" />
         </Button>
 
-        {/* User menu */}
+        {/* User Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger className="inline-flex">
             <button
               type="button"
-              className="flex items-center gap-2 rounded-full hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+              className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
             >
-              <Avatar className="size-7 border border-border bg-muted">
-                <AvatarFallback className="text-[11px] font-bold">
-                  {initials}
-                </AvatarFallback>
-              </Avatar>
-              <div className="hidden sm:block text-left">
-                <p className="text-[13px] font-medium leading-none text-foreground">
-                  {displayName}
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {currency}
-                </p>
+              <div className="w-7 h-7 rounded-lg object-cover border border-outline-variant bg-surface-container flex items-center justify-center">
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.fullName}
+                    className="w-full h-full rounded-lg object-cover border border-outline-variant"
+                  />
+                ) : (
+                  <span className="text-[11px] font-bold text-on-surface">
+                    {user?.fullName?.charAt(0).toUpperCase() ?? "A"}
+                  </span>
+                )}
               </div>
-              <ChevronDown className="size-3 text-muted-foreground hidden sm:block" />
+              <span className="hidden xl:inline font-body-sm text-body-sm font-medium text-on-surface">
+                {user?.fullName ?? (locale === "ar" ? "المستخدم" : "Admin")}
+              </span>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56 text-sm">
             <DropdownMenuLabel className="truncate">
-              {user?.fullName ?? displayName}
+              {user?.fullName ?? (locale === "ar" ? "المستخدم" : "Admin")}
             </DropdownMenuLabel>
             <DropdownMenuSeparator className="border-border" />
             <DropdownMenuItem
@@ -243,6 +213,6 @@ export function TopBar({ userName, userInitials }: TopBarProps) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-    </div>
+    </header>
   );
 }
