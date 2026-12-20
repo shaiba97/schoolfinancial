@@ -239,7 +239,7 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 no-print">
-            <Button type="button" className="px-3.5 py-2 rounded-lg font-body-sm text-body-sm font-medium flex items-center gap-1.5">
+            <Button type="button" className="px-3.5 py-2 rounded-lg bg-[#000000] text-[#ffffff] hover:bg-[#424242] font-body-sm text-body-sm font-medium flex items-center gap-1.5 transition-colors duration-200">
               <Plus className="h-4 w-4" />
               <span>{locale === "ar" ? "تسجيل مدفوعة" : "Record Payment"}</span>
             </Button>
