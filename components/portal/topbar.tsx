@@ -45,7 +45,6 @@ export function TopBar() {
   const [searchValue, setSearchValue] = React.useState("");
   const [notifications, setNotifications] = React.useState<FinanceNotification[]>([]);
   const [loadingNotifications, setLoadingNotifications] = React.useState(false);
-  const [notificationsOpen, setNotificationsOpen] = React.useState(false);
 
   const unreadCount = notifications.filter(
     (n) => !n.readAt && n.status !== "READ"
@@ -66,43 +65,8 @@ export function TopBar() {
   }, []);
 
   React.useEffect(() => {
-    let active = true;
-    Promise.all([
-      financialApiFetch<AcademicYear[]>("/finance/academic-years").catch(
-        () => []
-      ),
-      getAuthMe(),
-    ])
-      .then(([ys, u]) => {
-        if (active) {
-          setYears(Array.isArray(ys) ? ys : []);
-          const filtered = Array.isArray(ys)
-            ? ys.filter((y) => y.isCurrent)
-            : [];
-          const chosen = filtered[0] ?? ys[0];
-          if (chosen) {
-            setSelectedYearId(chosen.id);
-            setSelectedYearName(chosen.name);
-          }
-          setUser(u);
-        }
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setLoadingYears(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  React.useEffect(() => {
     void loadNotifications();
   }, [loadNotifications]);
-
-  React.useEffect(() => {
-    if (notificationsOpen) void loadNotifications();
-  }, [notificationsOpen, loadNotifications]);
 
   async function markNotificationRead(id: string) {
     try {
@@ -208,26 +172,23 @@ export function TopBar() {
         </Button>
 
         {/* Notifications */}
-        <DropdownMenu open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+        <DropdownMenu>
           <DropdownMenuTrigger className="inline-flex">
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="icon"
               className={cn(
-                "relative p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface",
-                notificationsOpen && "bg-surface-container-low"
+                "relative p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface cursor-pointer",
+                "inline-flex items-center justify-center"
               )}
               aria-label={t("header.notifications")}
-              aria-expanded={notificationsOpen}
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-error text-[10px] font-bold text-white flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-error text-[10px] font-bold text-white flex items-center justify-center pointer-events-none">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
-            </Button>
+            </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 text-sm">
             <DropdownMenuLabel className="flex items-center justify-between">
