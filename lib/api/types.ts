@@ -235,6 +235,14 @@ export interface DashboardActivity {
   at: string | null;
 }
 
+export interface StudentProfile {
+  id: string;
+  name: string;
+  grade: string;
+  totalPaid: number;
+  creditBalance: number;
+}
+
 export interface DashboardStats {
   tenant?: { id: string; name: string };
   totalCollected: number;
