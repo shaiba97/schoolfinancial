@@ -26,6 +26,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+type FinanceNotification = {
+  id: string;
+  title: string;
+  body: string;
+  status: string;
+  readAt: string | null;
+};
+
 export function TopBar() {
   const router = useRouter();
   const { t, locale, setLocale } = useI18n();
@@ -35,6 +43,27 @@ export function TopBar() {
   const [user, setUser] = React.useState<AuthMe | null>(null);
   const [loadingYears, setLoadingYears] = React.useState(true);
   const [searchValue, setSearchValue] = React.useState("");
+  const [notifications, setNotifications] = React.useState<FinanceNotification[]>([]);
+  const [loadingNotifications, setLoadingNotifications] = React.useState(false);
+  const [notificationsOpen, setNotificationsOpen] = React.useState(false);
+
+  const unreadCount = notifications.filter(
+    (n) => !n.readAt && n.status !== "READ"
+  ).length;
+
+  const loadNotifications = React.useCallback(async () => {
+    setLoadingNotifications(true);
+    try {
+      const data = await financialApiFetch<FinanceNotification[]>(
+        "/notifications/me"
+      );
+      setNotifications(Array.isArray(data) ? data : []);
+    } catch {
+      setNotifications([]);
+    } finally {
+      setLoadingNotifications(false);
+    }
+  }, []);
 
   React.useEffect(() => {
     let active = true;
@@ -66,6 +95,29 @@ export function TopBar() {
       active = false;
     };
   }, []);
+
+  React.useEffect(() => {
+    void loadNotifications();
+  }, [loadNotifications]);
+
+  React.useEffect(() => {
+    if (notificationsOpen) void loadNotifications();
+  }, [notificationsOpen, loadNotifications]);
+
+  async function markNotificationRead(id: string) {
+    try {
+      await financialApiFetch(`/notifications/${encodeURIComponent(id)}/read`, {
+        method: "PUT",
+      });
+      setNotifications((prev) =>
+        prev.map((n) =>
+          n.id === id ? { ...n, status: "READ", readAt: new Date().toISOString() } : n
+        )
+      );
+    } catch {
+      // ignore; keep UI state
+    }
+  }
 
   function handleYearChange(id: string) {
     const chosen = years.find((y) => y.id === id);
@@ -156,16 +208,61 @@ export function TopBar() {
         </Button>
 
         {/* Notifications */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="relative p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface"
-          aria-label={t("header.notifications")}
-        >
-          <Bell className="h-4 w-4" />
-          <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-error" />
-        </Button>
+        <DropdownMenu open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+          <DropdownMenuTrigger className="inline-flex">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={cn(
+                "relative p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface",
+                notificationsOpen && "bg-surface-container-low"
+              )}
+              aria-label={t("header.notifications")}
+              aria-expanded={notificationsOpen}
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-error text-[10px] font-bold text-white flex items-center justify-center">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-80 text-sm">
+            <DropdownMenuLabel className="flex items-center justify-between">
+              <span>{t("header.notifications")}</span>
+              {unreadCount > 0 && (
+                <span className="text-xs font-normal text-muted-foreground">
+                  {unreadCount} unread
+                </span>
+              )}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator className="border-border" />
+            {loadingNotifications ? (
+              <div className="px-2 py-3 text-sm text-muted-foreground">Loading…</div>
+            ) : notifications.length === 0 ? (
+              <div className="px-2 py-3 text-sm text-muted-foreground">
+                No notifications
+              </div>
+            ) : (
+              notifications.slice(0, 8).map((n) => (
+                <DropdownMenuItem
+                  key={n.id}
+                  className={cn("flex flex-col items-start gap-0.5", !n.readAt && "font-medium")}
+                  onClick={() => void markNotificationRead(n.id)}
+                >
+                  <span className="text-sm">{n.title}</span>
+                  {n.body && (
+                    <span className="text-xs text-muted-foreground line-clamp-2">
+                      {n.body}
+                    </span>
+                  )}
+                </DropdownMenuItem>
+              ))
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* User Menu */}
         <DropdownMenu>
