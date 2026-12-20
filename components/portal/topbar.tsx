@@ -173,24 +173,22 @@ export function TopBar() {
 
         {/* Notifications */}
         <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <button
-                type="button"
-                className={cn(
-                  "relative p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface cursor-pointer",
-                  "inline-flex items-center justify-center"
-                )}
-                aria-label={t("header.notifications")}
-              />
-            }
-          >
-            <Bell className="h-4 w-4" />
-            {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-error text-[10px] font-bold text-white flex items-center justify-center pointer-events-none">
-                {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
-            )}
+          <DropdownMenuTrigger>
+            <button
+              type="button"
+              className={cn(
+                "relative p-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low text-on-surface cursor-pointer",
+                "inline-flex items-center justify-center"
+              )}
+              aria-label={t("header.notifications")}
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-error text-[10px] font-bold text-white flex items-center justify-center pointer-events-none">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 text-sm">
             <DropdownMenuLabel className="flex items-center justify-between">
