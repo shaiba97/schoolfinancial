@@ -15,7 +15,7 @@ import { AssignDiscountModal } from "@/components/finance/assign-discount-modal"
 import { financialApiFetch, ApiError } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import type { MessageKey } from "@/lib/i18n/locale-provider";
-import { Plus, X } from "lucide-react";
+import { Plus, X, CreditCard, Building2, Users } from "lucide-react";
 
 const CATEGORY_KEYS: Record<string, MessageKey> = {
   SIBLING: "discounts.catSibling",
@@ -102,7 +102,7 @@ function DiscountsWorkspace() {
             <span className="text-label-caps font-label-caps uppercase text-on-surface-variant">
               {isAr ? "إجمالي قيمة الخصم (SDG)" : "Total Discount Value (SDG)"}
             </span>
-            <span className="material-symbols-outlined text-on-surface-variant">payments</span>
+            <CreditCard className="size-4 text-on-surface-variant" />
           </div>
           <div className="pt-3">
             <div className="text-display-lg font-display-lg text-on-surface tabular-nums">
@@ -121,7 +121,7 @@ function DiscountsWorkspace() {
             <span className="text-label-caps font-label-caps uppercase text-on-surface-variant">
               {isAr ? "المنح الدراسية حسب مصدر التمويل" : "Scholarships by Funding Source"}
             </span>
-            <span className="material-symbols-outlined text-on-surface-variant">account_balance</span>
+            <Building2 className="size-4 text-on-surface-variant" />
           </div>
           <div className="pt-3">
             <div className="grid grid-cols-2 gap-4 mb-3">
@@ -158,7 +158,7 @@ function DiscountsWorkspace() {
             <span className="text-label-caps font-label-caps uppercase text-on-surface-variant">
               {isAr ? "عدد المستفيدين" : "Number of Beneficiaries"}
             </span>
-            <span className="material-symbols-outlined text-on-surface-variant">group</span>
+            <Users className="size-4 text-on-surface-variant" />
           </div>
           <div className="pt-3">
             <div className="text-display-lg font-display-lg text-on-surface tabular-nums">
