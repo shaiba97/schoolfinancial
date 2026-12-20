@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -17,7 +16,11 @@ import { RecordPaymentDialog } from "@/components/finance/record-payment-dialog"
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import type { MessageKey } from "@/lib/i18n/locale-provider";
-import { Printer, ChevronRight, Download, Lock } from "lucide-react";
+import {
+  Download, Lock, Printer, ChevronRight, Plus, Search,
+  PointOfSale, AccountBalanceWallet, Visibility, Block,
+  PersonSearch, Person,
+} from "lucide-react";
 
 const METHOD_LABELS: Record<string, MessageKey> = {
   cash: "payments.methodCash", bankak: "payments.methodBankak", fawry: "payments.methodFawry", okash: "payments.methodOkash", al_mashriq: "payments.methodAlMashriq",
@@ -29,20 +32,27 @@ function methodLabel(mt: string, t: (k: MessageKey) => string): string {
 }
 
 function StatusBadge({ status }: { status?: string }) {
-  if (status === "paid_in_full") return <Badge variant="success">Valid</Badge>;
-  if (status === "overdue") return <Badge variant="destructive">Overdue</Badge>;
-  return <Badge variant="secondary">Valid</Badge>;
+  if (status === "paid_in_full") return (
+    <span className="inline-flex items-center px-2 py-0.5 rounded border border-secondary bg-secondary/10 text-secondary font-label-caps text-label-caps">Valid</span>
+  );
+  if (status === "overdue") return (
+    <span className="inline-flex items-center px-2 py-0.5 rounded border border-error bg-error/10 text-error font-label-caps text-label-caps">Overdue</span>
+  );
+  return (
+    <span className="inline-flex items-center px-2 py-0.5 rounded border border-secondary bg-secondary/10 text-secondary font-label-caps text-label-caps">Valid</span>
+  );
 }
 
 export default function PaymentsPage() {
+  const { t, locale } = useI18n();
+  const isAr = locale === "ar";
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-gutter max-w-[1600px] w-full mx-auto">
+      {/* Page Title & Quick Context */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Payments and Collection</h1>
-          <p className="text-[13px] text-muted-foreground mt-1">
-            Record student fee collections, issue official receipts, and reconcile daily cash drawers.
-          </p>
+          <h1 className="font-headline-md text-headline-md text-on-surface">Payments and Collection</h1>
+          <p className="font-body-sm text-body-sm text-on-surface-variant">Record student fee collections, issue official receipts, and reconcile daily cash drawers.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => {
@@ -65,6 +75,7 @@ export default function PaymentsPage() {
 function PaymentsContent() {
   const { money } = useCurrency();
   const { t, locale } = useI18n();
+  const isAr = locale === "ar";
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -76,6 +87,7 @@ function PaymentsContent() {
   const [countedCash, setCountedCash] = useState("");
   const [closingOpen, setClosingOpen] = useState(false);
   const [todayStr, setTodayStr] = useState("");
+
   useEffect(() => { setTodayStr(new Date().toLocaleDateString()); }, []);
 
   const load = useCallback(async () => {
@@ -134,7 +146,7 @@ function PaymentsContent() {
     return (
       <div className="space-y-4">
         <Skeleton className="h-10 w-64" />
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-gutter">
           <Skeleton className="xl:col-span-8 h-48 rounded-lg" />
           <Skeleton className="xl:col-span-4 h-48 rounded-lg" />
         </div>
@@ -144,19 +156,20 @@ function PaymentsContent() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-gutter">
       {/* Top section: Quick Payment Panel + Daily Cash Closing */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-gutter">
         {/* Quick Payment Panel */}
-        <div className="xl:col-span-8 bg-card border border-border rounded-lg flex flex-col">
-          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+        <div className="xl:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
+          <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-foreground">Quick Payment Panel</span>
+              <PointOfSale className="size-5 text-primary" />
+              <h2 className="font-title-sm text-title-sm text-on-surface">Quick Payment Panel</h2>
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">Instant Receipting</span>
+            <span className="font-label-caps text-label-caps text-on-surface-variant uppercase">Instant Receipting</span>
           </div>
-          <div className="p-4">
-            <p className="text-[13px] text-muted-foreground mb-3">
+          <div className="p-density-comfortable">
+            <p className="font-body-sm text-body-sm text-on-surface-variant mb-3">
               Use the record payment dialog to search a student, enter amount, method, and fee item, then save and print.
             </p>
             <RecordPaymentDialog onCreated={load} triggerLabel="Save & Print" />
@@ -164,30 +177,33 @@ function PaymentsContent() {
         </div>
 
         {/* Daily Cash Closing */}
-        <div className="xl:col-span-4 bg-card border border-border rounded-lg flex flex-col justify-between">
-          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-            <span className="font-semibold text-foreground">Daily Cash Closing</span>
-            <span className="font-mono tabular-nums text-[13px] text-muted-foreground">{todayStr}</span>
+        <div className="xl:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col justify-between">
+          <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <AccountBalanceWallet className="size-5 text-primary" />
+              <h2 className="font-title-sm text-title-sm text-on-surface">Daily Cash Closing</h2>
+            </div>
+            <span className="font-data-mono text-data-mono text-on-surface-variant">{todayStr}</span>
           </div>
-          <div className="p-4 flex flex-col gap-3">
+          <div className="p-density-comfortable flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-[13px] text-muted-foreground">Expected Cash</span>
-              <span className="font-mono tabular-nums font-semibold text-foreground">{money(expectedCash)}</span>
+              <span className="font-body-sm text-body-sm text-on-surface-variant">Expected Cash</span>
+              <span className="font-data-mono text-data-mono font-semibold text-on-surface tabular-nums">{money(expectedCash)}</span>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <label className="text-[13px] text-muted-foreground shrink-0" htmlFor="counted-cash">Counted Cash</label>
+              <label className="font-body-sm text-body-sm text-on-surface-variant shrink-0" htmlFor="counted-cash">Counted Cash</label>
               <Input
                 id="counted-cash"
                 type="number"
                 step="0.01"
                 value={countedCash}
                 onChange={(e) => setCountedCash(e.target.value)}
-                className="w-40 text-right font-mono tabular-nums"
+                className="w-40 text-right font-data-mono tabular-nums"
               />
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-border">
-              <span className="text-[13px] font-semibold text-foreground">Difference</span>
-              <span className={`font-mono tabular-nums font-bold ${diff === 0 ? "text-success" : "text-destructive"}`}>
+            <div className="flex items-center justify-between pt-2 border-t border-outline-variant">
+              <span className="font-body-sm text-body-sm font-semibold text-on-surface">Difference</span>
+              <span className={`font-data-mono text-data-mono font-bold tabular-nums ${diff === 0 ? "text-secondary" : "text-error"}`}>
                 {diff > 0 ? "+" : ""}{money(diff)}
               </span>
             </div>
@@ -202,18 +218,19 @@ function PaymentsContent() {
         </div>
       </section>
 
-      {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
+      {error ? <p className="font-body-sm text-body-sm text-error" role="alert">{error}</p> : null}
 
       {/* Main section: tabs + filter bar + table */}
-      <section className="bg-card border border-border rounded-lg flex flex-col">
-        <div className="px-4 border-b border-border flex items-center gap-6 overflow-x-auto">
+      <section className="bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
+        {/* Tabs */}
+        <div className="px-density-comfortable border-b border-outline-variant flex items-center gap-6 overflow-x-auto">
           {["all", "installment", "semester"].map((tb) => (
             <button
               key={tb}
               type="button"
               onClick={() => setTab(tb)}
-              className={`py-3 text-[13px] font-medium whitespace-nowrap border-b-2 transition-colors ${
-                tab === tb ? "text-primary border-primary font-bold" : "text-muted-foreground border-transparent hover:text-foreground"
+              className={`py-3 font-body-md text-body-md whitespace-nowrap border-b-2 transition-colors focus:outline-none ${
+                tab === tb ? "font-bold text-primary border-primary" : "text-on-surface-variant border-transparent hover:text-on-surface"
               }`}
             >
               {tb === "all" ? "All payments" : tb === "installment" ? "By installment" : "By year & semester"}
@@ -222,14 +239,14 @@ function PaymentsContent() {
         </div>
 
         {/* Filter bar */}
-        <div className="p-4 border-b border-border bg-muted/30 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
+        <div className="p-density-comfortable border-b border-outline-variant bg-surface-container-low/50 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">Search</label>
+            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">Search</label>
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Receipt, student ID..." />
           </div>
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">Method</label>
-            <select value={methodFilter} onChange={(e) => setMethodFilter(e.target.value)} className="w-full h-9 px-2.5 text-[13px] bg-background border border-input rounded-md">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">Method</label>
+            <select value={methodFilter} onChange={(e) => setMethodFilter(e.target.value)} className="w-full h-9 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary">
               <option value="all">All Methods</option>
               <option value="cash">Cash</option>
               <option value="bankak">Bankak</option>
@@ -239,8 +256,8 @@ function PaymentsContent() {
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">Status</label>
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full h-9 px-2.5 text-[13px] bg-background border border-input rounded-md">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">Status</label>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full h-9 px-2.5 bg-surface-container-lowest border border-outline-variant rounded-lg font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-primary">
               <option value="all">All (Valid / Voided)</option>
               <option value="Valid">Valid</option>
               <option value="Voided">Voided</option>
@@ -253,47 +270,50 @@ function PaymentsContent() {
 
         {/* Table */}
         <div className="overflow-x-auto max-h-[480px]">
-          <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 z-10 bg-muted border-b border-border">
+          <table className="w-full border-collapse text-left">
+            <thead className="sticky top-0 z-10 bg-surface-container border-b border-outline-variant">
               <tr>
-                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Receipt #</th>
-                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Date</th>
-                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Student</th>
-                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Grade</th>
-                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Fee Item</th>
-                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Installment Applied</th>
-                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right whitespace-nowrap">Amount (SDG)</th>
-                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Method</th>
-                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground whitespace-nowrap">Status</th>
-                <th className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground text-right whitespace-nowrap">Actions</th>
+                <th className="px-3 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap">Receipt #</th>
+                <th className="px-3 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap">Date</th>
+                <th className="px-3 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap">Student</th>
+                <th className="px-3 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap">Grade</th>
+                <th className="px-3 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap">Fee Item</th>
+                <th className="px-3 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap">Installment Applied</th>
+                <th className="px-3 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap text-right">Amount (SDG)</th>
+                <th className="px-3 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap">Method</th>
+                <th className="px-3 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap">Status</th>
+                <th className="px-3 py-2.5 font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-outline-variant font-body-sm text-body-sm">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-8 text-center text-[13px] text-muted-foreground">{t("payments.none")}</td>
+                  <td colSpan={10} className="px-4 py-8 text-center font-body-sm text-body-sm text-on-surface-variant">No payments yet</td>
                 </tr>
               ) : (
                 filtered.map((p) => (
-                  <tr key={p.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-3 py-2 font-mono tabular-nums text-[13px] text-foreground whitespace-nowrap">{p.reference || p.id.slice(0, 8)}</td>
-                    <td className="px-3 py-2 font-mono tabular-nums text-[13px] text-muted-foreground whitespace-nowrap">{formatDate(p.paidAt, locale)}</td>
-                    <td className="px-3 py-2 text-[13px] font-medium text-foreground whitespace-nowrap">{p.studentName}</td>
-                    <td className="px-3 py-2 text-[13px] text-muted-foreground whitespace-nowrap">{p.grade != null ? `Grade ${p.grade}` : "—"}</td>
-                    <td className="px-3 py-2 text-[13px] text-foreground whitespace-nowrap">{p.allocationTarget || p.allocationKind || "—"}</td>
-                    <td className="px-3 py-2 text-[13px] text-muted-foreground whitespace-nowrap">{p.allocationTarget || "—"}</td>
-                    <td className="px-3 py-2 font-mono tabular-nums text-[13px] text-foreground text-right whitespace-nowrap">{money(p.amount, p.currencyCode)}</td>
-                    <td className="px-3 py-2 text-[13px] text-muted-foreground whitespace-nowrap">{methodLabel(p.method, t)}</td>
+                  <tr key={p.id} className="hover:bg-surface-container-low/60 transition-colors">
+                    <td className="px-3 py-2 font-data-mono text-data-mono text-on-surface whitespace-nowrap">{p.reference || p.id.slice(0, 8)}</td>
+                    <td className="px-3 py-2 font-data-mono text-data-mono text-on-surface-variant whitespace-nowrap">{formatDate(p.paidAt, locale)}</td>
+                    <td className="px-3 py-2 font-medium text-on-surface whitespace-nowrap">{p.studentName}</td>
+                    <td className="px-3 py-2 text-on-surface-variant whitespace-nowrap">{p.grade != null ? `Grade ${p.grade}` : "—"}</td>
+                    <td className="px-3 py-2 text-on-surface whitespace-nowrap">{p.allocationTarget || p.allocationKind || "—"}</td>
+                    <td className="px-3 py-2 text-on-surface-variant whitespace-nowrap">{p.allocationTarget || "—"}</td>
+                    <td className="px-3 py-2 font-data-mono text-data-mono text-right tabular-nums text-on-surface whitespace-nowrap">{money(p.amount, p.currencyCode)}</td>
+                    <td className="px-3 py-2 text-on-surface-variant whitespace-nowrap">{methodLabel(p.method, t)}</td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       <StatusBadge status={p.status} />
                     </td>
                     <td className="px-3 py-2 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
-                        <button type="button" onClick={() => setReceipt(p)} className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-muted" title="View">
-                          <ChevronRight className="size-4" />
+                        <button type="button" onClick={() => setReceipt(p)} className="p-1 rounded text-on-surface hover:bg-surface-container" title="View">
+                          <Visibility className="size-4" />
                         </button>
-                        <button type="button" onClick={() => setReceipt(p)} className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-muted" title="Reprint">
+                        <button type="button" onClick={() => setReceipt(p)} className="p-1 rounded text-on-surface hover:bg-surface-container" title="Reprint receipt">
                           <Printer className="size-4" />
+                        </button>
+                        <button type="button" className="p-1 rounded text-error hover:bg-error-container/40" title="Void">
+                          <Block className="size-4" />
                         </button>
                       </div>
                     </td>
@@ -301,11 +321,11 @@ function PaymentsContent() {
                 ))
               )}
             </tbody>
-            <tfoot className="sticky bottom-0 bg-muted border-t-2 border-border">
+            <tfoot className="sticky bottom-0 bg-surface-container border-t-2 border-outline-variant font-body-sm text-body-sm">
               <tr>
-                <td colSpan={6} className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-foreground">Total Valid Collections ({filtered.length})</td>
-                <td className="px-3 py-2.5 font-mono tabular-nums text-[13px] font-bold text-foreground text-right">{money(totalValid)}</td>
-                <td colSpan={3} className="px-3 py-2.5 text-[13px] text-muted-foreground">SDG</td>
+                <td colSpan={6} className="px-3 py-2.5 font-bold text-on-surface uppercase font-label-caps text-label-caps">Total Valid Collections ({filtered.length})</td>
+                <td className="px-3 py-2.5 font-data-mono text-data-mono font-bold text-right tabular-nums text-on-surface whitespace-nowrap">{money(totalValid)}</td>
+                <td colSpan={3} className="px-3 py-2.5 text-on-surface-variant font-body-sm text-body-sm">SDG</td>
               </tr>
             </tfoot>
           </table>
@@ -318,10 +338,10 @@ function PaymentsContent() {
           <DialogHeader><DialogTitle>Receipt</DialogTitle></DialogHeader>
           {receipt && (
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Student</span><span className="font-medium">{receipt.studentName}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span>{formatDateTime(receipt.paidAt, locale)}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Method</span><span>{methodLabel(receipt.method, t)}</span></div>
-              {receipt.reference && <div className="flex justify-between"><span className="text-muted-foreground">Ref</span><span>{receipt.reference}</span></div>}
+              <div className="flex justify-between"><span className="text-on-surface-variant">Student</span><span className="font-medium text-on-surface">{receipt.studentName}</span></div>
+              <div className="flex justify-between"><span className="text-on-surface-variant">Date</span><span>{formatDateTime(receipt.paidAt, locale)}</span></div>
+              <div className="flex justify-between"><span className="text-on-surface-variant">Method</span><span>{methodLabel(receipt.method, t)}</span></div>
+              {receipt.reference && <div className="flex justify-between"><span className="text-on-surface-variant">Ref</span><span>{receipt.reference}</span></div>}
               <div className="flex justify-between border-t pt-2 text-base font-semibold">
                 <span>Amount</span><span className="tabular-nums">{money(receipt.amount, receipt.currencyCode)}</span>
               </div>
@@ -335,10 +355,10 @@ function PaymentsContent() {
         <DialogContent className="max-w-md">
           <DialogHeader><DialogTitle>Daily Cash Closing Sheet</DialogTitle></DialogHeader>
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between"><span className="text-muted-foreground">Date:</span><span className="font-mono">{todayStr}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Expected Cash:</span><span className="font-mono tabular-nums">{money(expectedCash)}</span></div>
-            <div className="flex justify-between"><span className="text-muted-foreground">Counted Cash:</span><span className="font-mono tabular-nums">{money(counted)}</span></div>
-            <div className="flex justify-between border-t pt-2 font-bold"><span>Difference:</span><span className={`font-mono tabular-nums ${diff === 0 ? "text-success" : "text-destructive"}`}>{diff > 0 ? "+" : ""}{money(diff)}</span></div>
+            <div className="flex justify-between"><span className="text-on-surface-variant">Date:</span><span className="font-mono">{todayStr}</span></div>
+            <div className="flex justify-between"><span className="text-on-surface-variant">Expected Cash:</span><span className="font-mono tabular-nums">{money(expectedCash)}</span></div>
+            <div className="flex justify-between"><span className="text-on-surface-variant">Counted Cash:</span><span className="font-mono tabular-nums">{money(counted)}</span></div>
+            <div className="flex justify-between border-t pt-2 font-bold"><span>Difference:</span><span className={`font-mono tabular-nums ${diff === 0 ? "text-secondary" : "text-error"}`}>{diff > 0 ? "+" : ""}{money(diff)}</span></div>
           </div>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setClosingOpen(false)}>Cancel</Button>
