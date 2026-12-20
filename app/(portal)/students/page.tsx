@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, useCallback, useMemo } from "react";
 import { useCurrency } from "@/components/portal/currency-provider";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,8 +26,9 @@ function statusOf(s: StudentAccount): "Paid" | "Partial" | "No payments" {
   return "No payments";
 }
 
-export default function StudentsPage() {
+function StudentsPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { money } = useCurrency();
   const { t } = useI18n();
   const [students, setStudents] = useState<StudentAccount[]>([]);
@@ -35,7 +36,7 @@ export default function StudentsPage() {
   const [error, setError] = useState("");
   const [gradeFilter, setGradeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
   const [payStudent, setPayStudent] = useState<{ id: string; name: string; label: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -54,6 +55,11 @@ export default function StudentsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null) setSearch(q);
+  }, [searchParams]);
 
   const grades = useMemo(() => {
     const set = new Set<string>();
@@ -334,5 +340,13 @@ export default function StudentsPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function StudentsPage() {
+  return (
+    <Suspense fallback={<div className="space-y-4"><div className="h-10 w-64 rounded bg-muted animate-pulse" /></div>}>
+      <StudentsPageContent />
+    </Suspense>
   );
 }
