@@ -30,7 +30,7 @@ function KpiTile({ label, value, sub, badge, tone = "neutral", children }: KpiTi
   const toneClass =
     tone === "good" ? "text-success" : tone === "bad" ? "text-error" : tone === "warn" ? "text-warning" : "text-on-surface";
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-density-comfortable flex flex-col justify-between gap-2">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex flex-col justify-between gap-2">
       <div className="flex items-center justify-between">
         <span className="font-label-caps text-label-caps text-on-surface-variant uppercase">{label}</span>
         {badge}
@@ -225,7 +225,7 @@ export default function DashboardPage() {
   return (
     <>
       <TopBar />
-      <main className="flex-1 p-4 lg:p-margin-page flex flex-col gap-6 max-w-[1600px] w-full mx-auto">
+      <div className="pt-4 max-w-[1600px] w-full mx-auto flex flex-col gap-6">
         {/* Page Header & Quick Actions */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -383,7 +383,7 @@ export default function DashboardPage() {
         <section aria-label="Financial Analytics Charts" className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Chart 1: Monthly Cash Flow (In vs Out) */}
           <div className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
-            <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
               <h2 className="font-title-sm text-title-sm text-on-surface">
                 {locale === "ar" ? "التدفق النقدي grate" : "Monthly Cash Flow"}
               </h2>
@@ -398,7 +398,7 @@ export default function DashboardPage() {
                 </span>
               </div>
             </div>
-            <div className="p-density-comfortable flex-1 flex flex-col justify-end">
+            <div className="p-3 flex-1 flex flex-col justify-end">
               {loading ? (
                 <div className="grid grid-cols-6 gap-2 items-end h-44 pt-4 border-b border-outline-variant">
                   {Array.from({ length: 6 }).map((_, i) => (
@@ -438,13 +438,13 @@ export default function DashboardPage() {
 
           {/* Chart 2: Collection by Grade (Collected vs Outstanding) */}
           <div className="lg:col-span-3 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
-            <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
               <h2 className="font-title-sm text-title-sm text-on-surface">
                 {locale === "ar" ? "التحصيل بصف" : "Collection by Grade"}
               </h2>
               <span className="font-label-caps text-label-caps text-on-surface-variant">SDG</span>
             </div>
-            <div className="p-density-comfortable flex flex-col gap-3 justify-center flex-1">
+            <div className="p-3 flex flex-col gap-3 justify-center flex-1">
               {[
                 { label: locale === "ar" ? "ال primaries (1–6)" : "Primary (1–6)", pct: 82 },
                 { label: locale === "ar" ? "ال متوسط (7–9)" : "Intermediate (7–9)", pct: 74 },
@@ -463,7 +463,7 @@ export default function DashboardPage() {
                 {locale === "ar" ? "المدفوعات بطريقة" : "Payments by Method"}
               </h2>
             </div>
-            <div className="p-density-comfortable flex items-center gap-4 flex-1">
+            <div className="p-3 flex items-center gap-4 flex-1">
               <svg className="w-28 h-28 shrink-0" viewBox="0 0 36 36">
                 <circle cx="18" cy="18" fill="transparent" r="15.9155" stroke="#e2e2e2" strokeWidth="4" />
                 {byMethod.length > 0 ? (
@@ -525,7 +525,7 @@ export default function DashboardPage() {
                 {locale === "ar" ? "الدخل حسب نوع الرسم" : "Income by Fee Type"}
               </h2>
             </div>
-            <div className="p-density-comfortable flex flex-col gap-3 justify-center flex-1 font-body-sm text-body-sm">
+            <div className="p-3 flex flex-col gap-3 justify-center flex-1 font-body-sm text-body-sm">
               {[
                 { label: locale === "ar" ? "رسوم الدراسة" : "Tuition Fees", value: "38.2M" },
                 { label: locale === "ar" ? "المواصلات" : "Transport", value: "5.4M" },
@@ -545,11 +545,11 @@ export default function DashboardPage() {
         <section aria-label="Operational Panels" className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Panel 1: Installments Due (Next 7 & 30 Days) */}
           <div className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
-            <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
               <h2 className="font-title-sm text-title-sm text-on-surface">{locale === "ar" ? "الأقساط المستحقة" : "Installments Due"}</h2>
               <span className="font-label-caps text-label-caps text-on-surface-variant">Next 7 & 30 Days</span>
             </div>
-            <div className="p-density-comfortable flex flex-col gap-4">
+            <div className="p-3 flex flex-col gap-4">
               <div className="p-3 bg-surface-container-low border border-outline-variant rounded-lg flex justify-between items-center">
                 <div>
                   <div className="font-label-caps text-label-caps text-on-surface-variant">{locale === "ar" ? "ال7 أيام القادمة" : "Next 7 Days"}</div>
@@ -569,7 +569,7 @@ export default function DashboardPage() {
 
           {/* Panel 2: Top 5 Overdue Students */}
           <div className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
-            <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
               <h2 className="font-title-sm text-title-sm text-on-surface">{locale === "ar" ? "أعلى 5 طلاب متأخرين" : "Top 5 Overdue Students"}</h2>
               <Link className="font-label-caps text-label-caps text-primary hover:underline" href="/students?overdue=true">
                 {locale === "ar" ? "عرض الكل" : "View All"}
@@ -609,13 +609,13 @@ export default function DashboardPage() {
 
           {/* Panel 3: Exam Holds & Exceptions */}
           <div className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
-            <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
               <h2 className="font-title-sm text-title-sm text-on-surface">{locale === "ar" ? "إيقافات Exams والاستثناءات" : "Exam Holds & Exceptions"}</h2>
               <span className="px-1.5 py-0.5 rounded-lg border border-error bg-error-container/40 text-error font-label-caps text-label-caps">
             42 Blocked
           </span>
             </div>
-            <div className="p-density-comfortable flex flex-col gap-3">
+            <div className="p-3 flex flex-col gap-3">
               <div className="flex justify-between items-center py-1.5 border-b border-surface-container">
                 <span className="font-body-sm text-body-sm text-on-surface">{locale === "ar" ? "حجوزات Exams النشطة" : "Active Exam Blocks"}</span>
                 <span className="font-data-mono text-data-mono text-error tabular-nums font-semibold">42 Students</span>
@@ -636,13 +636,13 @@ export default function DashboardPage() {
 
           {/* Panel 4: Current Month Salary Run Status */}
           <div className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
-            <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
               <h2 className="font-title-sm text-title-sm text-on-surface">{locale === "ar" ? "توزيع الرواتب الشهر الحالي" : "Current Month Salary Run"}</h2>
               <span className="px-2 py-0.5 rounded-lg border border-secondary bg-secondary-container/20 text-secondary font-label-caps text-label-caps">
                 {locale === "ar" ? "جاهز" : "Ready"}
               </span>
             </div>
-            <div className="p-density-comfortable flex flex-col gap-3">
+            <div className="p-3 flex flex-col gap-3">
               <div className="flex justify-between items-center">
                 <span className="font-body-sm text-body-sm text-on-surface-variant">{locale === "ar" ? "فترة الأجر" : "Pay Period"}</span>
                 <span className="font-data-mono text-data-mono text-on-surface">{locale === "ar" ? "فبراير 2025" : "February 2025"}</span>
@@ -670,14 +670,14 @@ export default function DashboardPage() {
 
           {/* Panel 5: Recent Payments (Live Feed) */}
           <div className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
-            <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
               <h2 className="font-title-sm text-title-sm text-on-surface">{locale === "ar" ? "آخر المدفوعات" : "Recent Payments"}</h2>
               <span className="flex items-center gap-1.5 font-label-caps text-label-caps text-secondary">
                 <span className="w-2 h-2 rounded-full bg-secondary" />
                 {locale === "ar" ? "تغذية مباشرة" : "Live Feed"}
               </span>
             </div>
-            <div className="p-density-comfortable flex flex-col gap-2.5 font-body-sm text-body-sm">
+            <div className="p-3 flex flex-col gap-2.5 font-body-sm text-body-sm">
               {recentPayments.length > 0 ? (
                 recentPayments.map((a) => (
                   <RecentPaymentRow
@@ -699,11 +699,11 @@ export default function DashboardPage() {
 
           {/* Panel 6: Quick Excel Exports */}
           <div className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
-            <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
               <h2 className="font-title-sm text-title-sm text-on-surface">{locale === "ar" ? "تصديرات Excel السريعة" : "Quick Excel Exports"}</h2>
               <span className="font-label-caps text-label-caps text-on-surface-variant">.XLSX</span>
             </div>
-            <div className="p-density-comfortable flex flex-col gap-2">
+            <div className="p-3 flex flex-col gap-2">
               {[
                 { label: locale === "ar" ? "التحصيل اليومي" : "Daily collection", href: "/reports?type=daily" },
                 { label: locale === "ar" ? "الرسوم المستحقة" : "Outstanding fees", href: "/reports?type=outstanding" },
@@ -728,7 +728,7 @@ export default function DashboardPage() {
             </div>
           </div>
         </section>
-      </main>
+      </div>
 
       {/* Live Toast Notification */}
       <div className="fixed bottom-5 right-5 z-50 bg-surface-container-lowest border border-primary rounded-lg px-4 py-3 flex items-center gap-3 no-print" id="liveToast">

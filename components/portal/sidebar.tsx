@@ -39,7 +39,7 @@ export function Sidebar() {
   const { t } = useI18n();
 
   return (
-    <aside className="hidden lg:flex lg:flex-col lg:w-sidebar-width lg:fixed lg:inset-y-0 border-r border-outline-variant bg-surface-container-lowest flex-col justify-between px-density-comfortable py-density-comfortable z-30">
+    <aside className="hidden lg:flex lg:flex-col lg:w-[260px] lg:fixed lg:inset-y-0 border-r border-outline-variant bg-surface-container-lowest flex-col justify-between px-4 py-3 z-30">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-3 pb-4 border-b border-outline-variant px-0.5">
           <div className="w-9 h-9 rounded-lg border border-outline-variant object-cover bg-surface-container-low shrink-0 flex items-center justify-center">

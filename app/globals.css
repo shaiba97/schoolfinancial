@@ -147,14 +147,42 @@
   --financial-accent-hover: #c6c6c6;
 }
 
+@theme inline {
+  --color-surface-container-lowest: var(--card);
+  --color-surface-container-low: var(--background);
+  --color-surface-container: var(--muted);
+  --color-surface-tint: var(--background);
+  --color-outline-variant: var(--border);
+  --color-error: var(--destructive);
+  --color-error-container: #fde8e8;
+  --color-secondary-container: #e6f4ea;
+  --color-on-surface: var(--foreground);
+  --color-on-surface-variant: var(--muted-foreground);
+  --color-on-primary: var(--primary-foreground);
+  --color-primary-container: var(--primary-hover);
+  --font-size-body-sm: 0.875rem;
+  --font-size-label-caps: 0.75rem;
+  --font-size-title-sm: 1rem;
+  --font-size-headline-md: 1.25rem;
+  --font-size-display-lg: 2rem;
+  --font-size-data-mono: 0.875rem;
+  --font-data-mono: var(--font-mono);
+  --text-body-sm: var(--font-size-body-sm);
+  --text-label-caps: var(--font-size-label-caps);
+  --text-title-sm: var(--font-size-title-sm);
+  --text-headline-md: var(--font-size-headline-md);
+  --text-display-lg: var(--font-size-display-lg);
+  --text-data-mono: var(--font-size-data-mono);
+}
+
+.dark {
+  --color-error-container: #3b1a1a;
+  --color-secondary-container: #1a3a22;
+}
+
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-  html {
-    @apply font-sans;
+  .text-label-caps {
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
 }
