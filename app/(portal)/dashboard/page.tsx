@@ -128,7 +128,7 @@ function RecentPaymentRow({
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { money } = useCurrency();
+  const { money, currency } = useCurrency();
   const { t, locale } = useI18n();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [profiles, setProfiles] = useState<StudentProfile[]>([]);
@@ -235,7 +235,7 @@ export default function DashboardPage() {
           <div>
             <h1 className="font-display-lg text-display-lg text-on-surface">{locale === "ar" ? "لوحة القيادة المالية" : "Financial Dashboard"}</h1>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
-              Institutional Ledger Overview • {stats?.tenant?.name ?? t("portal.name")} • Currency: SDG
+              Institutional Ledger Overview • {stats?.tenant?.name ?? t("portal.name")} • Currency: {currency}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 no-print">
@@ -266,8 +266,7 @@ export default function DashboardPage() {
             label={locale === "ar" ? "إجمالي الرسوم المتوقعة" : "Total Expected Fees"}
             value={
               <>
-                {totalCollected.toLocaleString("en-US", { maximumFractionDigits: 0 })}
-                <span className="font-body-sm text-body-sm text-on-surface-variant"> SDG</span>
+                {money(totalCollected)}
               </>
             }
             sub={`${totalStudents} enrolled students`}
@@ -283,8 +282,7 @@ export default function DashboardPage() {
             label={locale === "ar" ? "المحصّل" : "Collected"}
             value={
               <>
-                {totalCollected.toLocaleString("en-US", { maximumFractionDigits: 0 })}
-                <span className="font-body-sm text-body-sm text-on-surface-variant"> SDG</span>
+                {money(totalCollected)}
               </>
             }
             badge={
@@ -300,8 +298,7 @@ export default function DashboardPage() {
             label={locale === "ar" ? "المستحق" : "Outstanding"}
             value={
               <>
-                {outstandingFeeBalance.toLocaleString("en-US", { maximumFractionDigits: 0 })}
-                <span className="font-body-sm text-body-sm text-on-surface-variant"> SDG</span>
+                {money(outstandingFeeBalance)}
               </>
             }
             sub="Across student accounts"
@@ -335,9 +332,7 @@ export default function DashboardPage() {
             label={locale === "ar" ? "المحصّل اليوم" : "Collected Today"}
             value={
               <>
-                {recentActivity.filter((a) => a.type === "COLLECTION").reduce((s, a) => s + a.amount, 0).toLocaleString("en-US", { maximumFractionDigits: 0 })}
-                {" "}
-                <span className="font-body-sm text-body-sm text-on-surface-variant">SDG</span>
+                {money(recentActivity.filter((a) => a.type === "COLLECTION").reduce((s, a) => s + a.amount, 0))}
               </>
             }
             sub={`${recentActivity.filter((a) => a.type === "COLLECTION").length} receipts`}
@@ -350,13 +345,11 @@ export default function DashboardPage() {
               <>
                 {stats?.netCashFlow !== undefined ? (
                   <>
-                    {totalCollected.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                    {money(totalCollected)}
                     {" "}
                     <span className="text-on-surface-variant font-normal">/</span>
                     {" "}
-                    {totalOutflows.toLocaleString("en-US", { maximumFractionDigits: 0 })}
-                    {" "}
-                    <span className="font-body-sm text-body-sm text-on-surface-variant">SDG</span>
+                    {money(totalOutflows)}
                   </>
                 ) : (
                   "—"
@@ -376,8 +369,7 @@ export default function DashboardPage() {
             label={locale === "ar" ? "المستحق متأخرًا" : "Overdue Amount"}
             value={
               <>
-                {topOverdue.reduce((s, p) => s + Math.abs(p.creditBalance), 0).toLocaleString("en-US", { maximumFractionDigits: 0 })}
-                <span className="font-body-sm text-body-sm text-on-surface-variant"> SDG</span>
+                {money(topOverdue.reduce((s, p) => s + Math.abs(p.creditBalance), 0))}
               </>
             }
             sub="Past grace period"
@@ -466,7 +458,7 @@ export default function DashboardPage() {
               <h2 className="font-title-sm text-title-sm text-on-surface">
                 {locale === "ar" ? "التحصيل بصف" : "Collection by Grade"}
               </h2>
-              <span className="font-label-caps text-label-caps text-on-surface-variant">SDG</span>
+              <span className="font-label-caps text-label-caps text-on-surface-variant">{currency}</span>
             </div>
             <div className="p-3 flex flex-col gap-3 justify-center flex-1">
               {[
@@ -579,14 +571,14 @@ export default function DashboardPage() {
                   <div className="font-label-caps text-label-caps text-on-surface-variant">{locale === "ar" ? "ال7 أيام القادمة" : "Next 7 Days"}</div>
                   <div className="font-body-sm text-body-sm text-on-surface mt-0.5">64 student installments</div>
                 </div>
-                <div className="font-title-sm text-title-sm font-data-mono text-on-surface tabular-nums">2,480,000 SDG</div>
+                <div className="font-title-sm text-title-sm font-data-mono text-on-surface tabular-nums">2,480,000 {currency}</div>
               </div>
               <div className="p-3 bg-surface-container-lowest border border-outline-variant rounded-lg flex justify-between items-center">
                 <div>
                   <div className="font-label-caps text-label-caps text-on-surface-variant">{locale === "ar" ? "ال30 يومًا القادمة" : "Next 30 Days"}</div>
                   <div className="font-body-sm text-body-sm text-on-surface mt-0.5">218 student installments</div>
                 </div>
-                <div className="font-title-sm text-title-sm font-data-mono text-on-surface tabular-nums">8,920,000 SDG</div>
+                <div className="font-title-sm text-title-sm font-data-mono text-on-surface tabular-nums">8,920,000 {currency}</div>
               </div>
             </div>
           </div>
@@ -605,7 +597,7 @@ export default function DashboardPage() {
                   <tr className="bg-surface-container text-on-surface-variant font-label-caps text-label-caps uppercase">
                     <th className="py-2 px-3 border-b border-outline-variant">{locale === "ar" ? "الطالب" : "Student"}</th>
                     <th className="py-2 px-3 border-b border-outline-variant">{locale === "ar" ? "الصف" : "Grade"}</th>
-                    <th className="py-2 px-3 border-b border-outline-variant text-right">{locale === "ar" ? "المتأخر (SDG)" : "Overdue (SDG)"}</th>
+                    <th className="py-2 px-3 border-b border-outline-variant text-right">{locale === "ar" ? `المتأخر (${currency})` : `Overdue (${currency})`}</th>
                   </tr>
                 </thead>
                 <tbody className="font-body-sm text-body-sm divide-y divide-outline-variant">
@@ -680,7 +672,7 @@ export default function DashboardPage() {
               <div className="flex justify-between items-center">
                 <span className="font-body-sm text-body-sm text-on-surface-variant">{locale === "ar" ? "رواتب خام" : "Gross Payroll"}</span>
                 <span className="font-data-mono text-data-mono text-on-surface tabular-nums font-semibold">
-                  {stats?.payroll ? stats.payroll.toLocaleString("en-US", { maximumFractionDigits: 0 }) + " SDG" : "3,420,000 SDG"}
+                  {stats?.payroll ? stats.payroll.toLocaleString("en-US", { maximumFractionDigits: 0 }) + " " + currency : "3,420,000 " + currency}
                 </span>
               </div>
               <div className="w-full h-1.5 bg-surface-container rounded-lg overflow-hidden mt-1">
