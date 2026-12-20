@@ -13,7 +13,6 @@ import {
   type StudentProfile,
   type ReportSummary,
 } from "@/lib/api/types";
-import { TopBar } from "@/components/portal/topbar";
 import { Button } from "@/components/ui/button";
 import { Plus, Printer, Download, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -231,7 +230,6 @@ export default function DashboardPage() {
 
   return (
     <>
-      <TopBar />
       <div className="pt-4 max-w-[1600px] w-full mx-auto flex flex-col gap-6">
         {/* Page Header & Quick Actions */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

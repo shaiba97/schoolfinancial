@@ -31,7 +31,7 @@ async function parseResponse<T>(res: Response): Promise<T> {
 
 export async function financialApiFetch<T>(
   path: string,
-  init?: RequestInit
+  init?: RequestInit & { skipRedirect?: boolean }
 ): Promise<T> {
   if (typeof window === "undefined") {
     const { cookies } = await import("next/headers");
@@ -63,7 +63,7 @@ export async function financialApiFetch<T>(
     credentials: "include",
     cache: "no-store",
   });
-  if (res.status === 401 && window.location.pathname !== "/login") {
+  if (res.status === 401 && !init?.skipRedirect && window.location.pathname !== "/login") {
     window.location.assign("/login");
     throw new ApiError("Session expired â€” please sign in again", 401);
   }

@@ -3,6 +3,7 @@ import { TenantLockedNotice } from "@/components/portal/tenant-locked-notice";
 import { Sidebar } from "@/components/portal/sidebar";
 import { MobileTopBar, BottomNav } from "@/components/portal/mobile-nav";
 import { CurrencyProvider } from "@/components/portal/currency-provider";
+import { TopBar } from "@/components/portal/topbar";
 
 // Static shells (no runtime hooks inside) so dynamic routes like
 // /students/[id] can prerender: usePathname() in Sidebar/BottomNav streams
@@ -29,6 +30,7 @@ export default function PortalLayout({
         <Sidebar />
       </Suspense>
       <MobileTopBar />
+      <TopBar />
       <div className="lg:ps-64 flex flex-col min-h-screen">
         <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-6">
           {children}
