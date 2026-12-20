@@ -260,7 +260,12 @@ export default function DashboardPage() {
           {/* KPI 1: Total Expected Fees (placeholder from totalCollected as proxy) */}
           <KpiTile
             label={locale === "ar" ? "إجمالي الرسوم المتوقعة" : "Total Expected Fees"}
-            value={`${totalCollected.toLocaleString("en-US", { maximumFractionDigits: 0 })} <span className="font-body-sm text-body-sm text-on-surface-variant">SDG</span>`}
+            value={
+              <>
+                {totalCollected.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                <span className="font-body-sm text-body-sm text-on-surface-variant"> SDG</span>
+              </>
+            }
             sub={`${totalStudents} enrolled students`}
             badge={
               <span className="font-label-caps text-label-caps text-on-surface-variant">
@@ -272,7 +277,12 @@ export default function DashboardPage() {
           {/* KPI 2: Collected */}
           <KpiTile
             label={locale === "ar" ? "المحصّل" : "Collected"}
-            value={`${totalCollected.toLocaleString("en-US", { maximumFractionDigits: 0 })} <span className="font-body-sm text-body-sm text-on-surface-variant">SDG</span>`}
+            value={
+              <>
+                {totalCollected.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                <span className="font-body-sm text-body-sm text-on-surface-variant"> SDG</span>
+              </>
+            }
             badge={
               <span className="px-1.5 py-0.5 rounded-lg border border-secondary bg-secondary-container/20 text-secondary font-data-mono text-data-mono tabular-nums">
                 {collectionsChangePct !== null && collectionsChangePct !== undefined ? (collectionsChangePct > 0 ? "+" : "") + collectionsChangePct.toFixed(1) + "%" : "—"}
@@ -284,7 +294,12 @@ export default function DashboardPage() {
           {/* KPI 3: Outstanding */}
           <KpiTile
             label={locale === "ar" ? "المستحق" : "Outstanding"}
-            value={`${totalOutflows.toLocaleString("en-US", { maximumFractionDigits: 0 })} <span className="font-body-sm text-body-sm text-on-surface-variant">SDG</span>`}
+            value={
+              <>
+                {totalOutflows.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                <span className="font-body-sm text-body-sm text-on-surface-variant"> SDG</span>
+              </>
+            }
             sub="Across student accounts"
             badge={
               <span className="font-label-caps text-label-caps text-on-surface-variant">
@@ -355,7 +370,12 @@ export default function DashboardPage() {
           {/* KPI 7: Overdue Amount */}
           <KpiTile
             label={locale === "ar" ? "المستحق متأخرًا" : "Overdue Amount"}
-            value={topOverdue.reduce((s, p) => s + Math.abs(p.creditBalance), 0).toLocaleString("en-US", { maximumFractionDigits: 0 }) + " <span className=\"font-body-sm text-body-sm\">SDG</span>"}
+            value={
+              <>
+                {topOverdue.reduce((s, p) => s + Math.abs(p.creditBalance), 0).toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                <span className="font-body-sm text-body-sm text-on-surface-variant"> SDG</span>
+              </>
+            }
             sub="Past grace period"
             badge={
               <span className="px-1.5 py-0.5 rounded-lg border border-error bg-error-container/40 text-error font-label-caps text-label-caps">

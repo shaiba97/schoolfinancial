@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Search,
   Bell,
@@ -86,7 +87,7 @@ export function TopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-20 w-full bg-surface-container-lowest border-b border-outline-variant px-4 lg:px-6 py-1.5 flex justify-between items-center gap-4 hidden lg:flex">
+    <header className="sticky top-0 z-30 w-full bg-surface-container-lowest border-b border-outline-variant px-4 lg:px-6 py-1.5 flex justify-between items-center gap-4 hidden lg:flex">
       {/* Left: Breadcrumb + Global Student Search */}
       <div className="flex items-center gap-6 min-w-0">
         <div className="flex items-center gap-2 shrink-0">
@@ -196,9 +197,7 @@ export function TopBar() {
               {user?.fullName ?? (locale === "ar" ? "المستخدم" : "Admin")}
             </DropdownMenuLabel>
             <DropdownMenuSeparator className="border-border" />
-            <DropdownMenuItem
-              onClick={() => router.push("/profile")}
-            >
+            <DropdownMenuItem render={<Link href="/profile" />}>
               <User className="size-4 shrink-0" />
               {locale === "ar" ? "ملفي الشخصي" : "My Profile"}
             </DropdownMenuItem>
