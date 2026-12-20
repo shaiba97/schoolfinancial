@@ -10,6 +10,8 @@ import {
   User,
   Download,
   Settings,
+  ChevronDown,
+  Globe,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/locale-provider";
 import { financialApiFetch } from "@/lib/api/client";
@@ -42,6 +44,7 @@ export function TopBar() {
   const [selectedYearName, setSelectedYearName] = React.useState("");
   const [user, setUser] = React.useState<AuthMe | null>(null);
   const [loadingYears, setLoadingYears] = React.useState(true);
+  const [loadingUser, setLoadingUser] = React.useState(true);
   const [searchValue, setSearchValue] = React.useState("");
   const [notifications, setNotifications] = React.useState<FinanceNotification[]>([]);
   const [loadingNotifications, setLoadingNotifications] = React.useState(false);
@@ -54,7 +57,8 @@ export function TopBar() {
     setLoadingNotifications(true);
     try {
       const data = await financialApiFetch<FinanceNotification[]>(
-        "/notifications/me"
+        "/notifications/me",
+        { skipRedirect: true }
       );
       setNotifications(Array.isArray(data) ? data : []);
     } catch {
@@ -66,6 +70,30 @@ export function TopBar() {
 
   React.useEffect(() => {
     void loadNotifications();
+    // Fetch academic years from backend
+    setLoadingYears(true);
+    financialApiFetch<AcademicYear[]>("/fees/academic-years")
+      .then((data) => {
+        setYears(Array.isArray(data) ? data : []);
+        // Restore selected year from localStorage
+        const stored = localStorage.getItem("fin_academic_year");
+        if (stored && Array.isArray(data) && data.some((y) => y.id === stored)) {
+          setSelectedYearId(stored);
+          const found = data.find((y) => y.id === stored);
+          setSelectedYearName(found?.name ?? "");
+        } else if (Array.isArray(data) && data.length > 0) {
+          setSelectedYearId(data[0].id);
+          setSelectedYearName(data[0].name ?? "");
+        }
+      })
+      .catch(() => setYears([]))
+      .finally(() => setLoadingYears(false));
+    // Fetch user profile from backend
+    setLoadingUser(true);
+    getAuthMe()
+      .then((data) => setUser(data))
+      .catch(() => setUser(null))
+      .finally(() => setLoadingUser(false));
   }, [loadNotifications]);
 
   async function markNotificationRead(id: string) {
@@ -144,9 +172,7 @@ export function TopBar() {
             )}
           </select>
           {!loadingYears && years.length > 0 && (
-            <svg className="absolute right-1.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none text-on-surface-variant" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M6 9l6 6 6-6" />
-            </svg>
+            <ChevronDown className="absolute right-1.5 top-1/2 -translate-y-1/2 h-4 w-4 pointer-events-none text-on-surface-variant" />
           )}
         </div>
 
@@ -165,7 +191,7 @@ export function TopBar() {
           onClick={() => setLocale(locale === "en" ? "ar" : "en")}
           title={t("header.language")}
         >
-          <Download className="h-4 w-4" />
+          <Globe className="h-4 w-4" />
           <span className="font-label-caps text-label-caps">
             {locale === "ar" ? "AR" : "EN"}
           </span>
