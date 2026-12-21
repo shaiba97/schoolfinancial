@@ -3,42 +3,40 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCurrency } from "@/components/portal/currency-provider";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem,
-} from "@/components/ui/select";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
 import { financialApiFetch, ApiError } from "@/lib/api/client";
 import type { Expense, ExpenseCategoryKey } from "@/lib/api/types";
 import { CreateExpenseModal, EXPENSE_CATEGORY_LABEL, categoryKeyForName } from "@/components/finance/create-expense-modal";
 import { formatDate } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/locale-provider";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { TrendingDown, Plus, Pencil, Trash2, X, Paperclip, AlertTriangle, Search, Filter } from "lucide-react";
 
-const CATEGORY_KEYS = Object.keys(EXPENSE_CATEGORY_LABEL) as ExpenseCategoryKey[];
-
-// Design's fixed category set for the budget cards.
 const DESIGN_CATEGORIES = ["Salaries", "Utilities", "Maintenance", "Supplies", "Transport"] as const;
 
-function ExpenseStatusBadge({ status }: { status: Expense["status"] }) {
-  const { t } = useI18n();
-  if (status === "pending") return <Badge variant="warning">{t("expenses.statusPending")}</Badge>;
-  if (status === "rejected") return <Badge variant="destructive">{t("expenses.statusRejected")}</Badge>;
-  if (status === "paid") return <Badge>{t("expenses.statusPaid")}</Badge>;
-  return <Badge>{t("expenses.statusApproved")}</Badge>;
-}
+const STATUS_LABEL: Record<Expense["status"], string> = {
+  pending: "Draft",
+  approved: "Approved",
+  paid: "Paid",
+  rejected: "Rejected",
+};
+
+const STATUS_STYLE: Record<Expense["status"], string> = {
+  pending: "border-outline-variant bg-surface-container text-on-surface-variant",
+  approved: "border-primary bg-surface-container-low text-primary",
+  paid: "border-secondary bg-secondary-container/20 text-secondary",
+  rejected: "border-error bg-error-container/40 text-error",
+};
 
 export default function ExpensesPage() {
   return (
@@ -50,23 +48,28 @@ export default function ExpensesPage() {
 
 function ExpensesContent() {
   const { t } = useI18n();
+  const { money } = useCurrency();
+  const { locale } = useI18n();
+  const isAr = locale === "ar";
+  const dir = isAr ? "rtl" : "ltr";
+
   const router = useRouter();
   const searchParams = useSearchParams();
-  const paramTab = searchParams.get("tab") === "approvals" ? "approvals" : "all";
-  const [tab, setTab] = useState(paramTab);
+
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    setTab(searchParams.get("tab") === "approvals" ? "approvals" : "all");
-  }, [searchParams]);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
+  const [method, setMethod] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [dateRange, setDateRange] = useState("all");
 
-  function changeTab(v: string) {
-    if (!v) return;
-    setTab(v);
-    router.replace(`/expenses?tab=${v}`);
-  }
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<Expense | null>(null);
+  const [deleting, setDeleting] = useState<Expense | null>(null);
+  const [actionError, setActionError] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -82,56 +85,10 @@ function ExpensesContent() {
 
   useEffect(() => { load(); }, [load]);
 
-  const pendingCount = useMemo(() => expenses.filter((e) => e.status === "pending").length, [expenses]);
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Expenses</h1>
-          <p className="text-[13px] text-muted-foreground mt-1">
-            Institutional operating expenditures, budget variance, and vendor disbursements in SDG.
-          </p>
-        </div>
-      </div>
-      {error && <p className="text-destructive text-sm" role="alert">{error}</p>}
-      <Tabs value={tab} onValueChange={(v) => { if (v) changeTab(v); }} className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="all">{t("expenses.tabAll")}</TabsTrigger>
-          <TabsTrigger value="approvals">
-            {t("expenses.tabApprovals")}{pendingCount > 0 ? t("expenses.approvalCount", { count: String(pendingCount) }) : ""}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="all">
-          {loading
-            ? <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
-            : <AllExpensesTab expenses={expenses} onChanged={load} />}
-        </TabsContent>
-        <TabsContent value="approvals">
-          {loading
-            ? <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
-            : <ApprovalQueueTab expenses={expenses} onChanged={load} />}
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
-}
-
-function AllExpensesTab({ expenses, onChanged }: { expenses: Expense[]; onChanged: () => Promise<void> }) {
-  const { money } = useCurrency();
-  const { t, locale } = useI18n();
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<Expense | null>(null);
-  const [deleting, setDeleting] = useState<Expense | null>(null);
-  const [actionError, setActionError] = useState("");
-
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return expenses.filter((e) => {
-      if (category !== "ALL" && categoryKeyForName(e.categoryName) !== category) return false;
+      if (category !== "All" && categoryKeyForName(e.categoryName) !== category && e.categoryName !== category) return false;
       if (statusFilter !== "All" && e.status !== statusFilter.toLowerCase()) return false;
       if (!term) return true;
       return (
@@ -153,312 +110,279 @@ function AllExpensesTab({ expenses, onChanged }: { expenses: Expense[]; onChange
     return map;
   }, [expenses]);
 
+  const filteredTotal = useMemo(() => filtered.reduce((a, e) => a + (e.amount || 0), 0), [filtered]);
+
   async function confirmDelete() {
     if (!deleting) return;
     setActionError("");
     try {
       await financialApiFetch(`/finance/expenses/${deleting.id}`, { method: "DELETE" });
       setDeleting(null);
-      await onChanged();
+      await load();
     } catch (e) {
       setActionError(e instanceof ApiError ? e.message : t("expenses.deleteError"));
     }
   }
 
-  const filteredTotal = useMemo(() => filtered.reduce((a, e) => a + (e.amount || 0), 0), [filtered]);
+  function resetFilters() {
+    setDateRange("all");
+    setCategory("All");
+    setMethod("All");
+    setStatusFilter("All");
+    setSearch("");
+  }
+
+  if (loading) {
+    return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>;
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Category totals & budget vs actual */}
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-          <CardTitle>Category Totals &amp; Budget vs Actual</CardTitle>
-          <div className="flex items-center gap-4 text-[13px] text-muted-foreground">
-            <span>Total Actual: <strong className="font-mono tabular-nums text-foreground">{money(totalActual)}</strong></span>
-            <span>Total Budget: <strong className="font-mono tabular-nums text-foreground">—</strong></span>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
-            {DESIGN_CATEGORIES.map((cat) => {
-              const actual = categoryTotals[cat] ?? 0;
-              const pct = totalActual > 0 ? Math.round((actual / totalActual) * 100) : 0;
-              return (
-                <div key={cat} className="p-3 rounded-lg border border-border bg-card flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground">{cat}</span>
-                    <span className="font-mono tabular-nums text-[13px] text-foreground">{pct}%</span>
-                  </div>
-                  <div className="font-mono tabular-nums text-[13px] font-semibold text-foreground">{money(actual)}</div>
-                  <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                    <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, pct)}%` }} />
-                  </div>
-                  <div className="flex justify-between text-[12px] text-muted-foreground tabular-nums">
-                    <span>Budget: —</span>
-                    <span className="text-secondary font-medium">On Track</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-3">Budget tracking is not available per category in the current data; showing actuals only.</p>
-        </CardContent>
-      </Card>
-
-      {/* Filter bar */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">Search</label>
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={t("expenses.searchPlaceholder")}
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">Category</label>
-              <Select value={category} onValueChange={(v) => { if (v) setCategory(v); }}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("expenses.allCategories")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="ALL">{t("expenses.allCategories")}</SelectItem>
-                    {CATEGORY_KEYS.map((c) => (
-                      <SelectItem key={c} value={c}>{EXPENSE_CATEGORY_LABEL[c]}</SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">Status</label>
-              <Select value={statusFilter} onValueChange={(v) => { if (v) setStatusFilter(v); }}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="All">All Statuses</SelectItem>
-                    <SelectItem value="draft">Draft</SelectItem>
-                    <SelectItem value="approved">Approved</SelectItem>
-                    <SelectItem value="paid">Paid</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="rejected">Rejected</SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" className="w-full" onClick={() => { setSearch(""); setCategory("ALL"); setStatusFilter("All"); }}>
-                Reset Filters
-              </Button>
-            </div>
-            <div className="flex justify-end">
-              <Button size="sm" onClick={() => { setEditing(null); setModalOpen(true); }}>
-                <Plus className="size-4 mr-1" />{t("expenses.recordButton")}
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Add button row (design header action) */}
-      <div className="flex justify-end -mt-2">
-        <Button size="sm" onClick={() => { setEditing(null); setModalOpen(true); }}>
-          <Plus className="size-4 mr-1" />+ Add Expense
-        </Button>
+    <div dir={dir} className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-headline-md font-headline-md text-on-surface">
+            {isAr ? "المصروفات" : "Expenses"}
+          </h1>
+          <p className="text-body-sm font-body-sm text-on-surface-variant mt-0.5">
+            {isAr ? "المصروفات التشغيلية المؤسسية، تباين الميزانية، ودفعات الموردين بالجنيه السوداني." : "Institutional operating expenditures, budget variance, and vendor disbursements in SDG."}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-body-sm text-body-sm font-semibold hover:bg-primary-container focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors"
+            onClick={() => { setEditing(null); setModalOpen(true); }}
+            type="button"
+          >
+            <Plus className="size-[18px]" />
+            <span>+ Add Expense</span>
+          </button>
+        </div>
       </div>
 
-      {/* Expenses table */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>{t("expenses.tabAll")}</CardTitle>
-          <span className="text-[13px] text-muted-foreground">Showing {filtered.length} of {expenses.length} records</span>
-        </CardHeader>
-        <CardContent>
-          {actionError && <p className="text-destructive text-sm mb-3" role="alert">{actionError}</p>}
-          {filtered.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-sm text-muted-foreground">
-                {expenses.length === 0 ? t("expenses.none") : t("expenses.noneMatching")}
-              </p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Vendor</TableHead>
-                  <TableHead className="text-right">Amount (SDG)</TableHead>
-                  <TableHead>Payment Method</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-center">Attachment</TableHead>
-                  <TableHead>Recorded By</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((exp) => (
-                  <TableRow key={exp.id}>
-                    <TableCell className="whitespace-nowrap font-mono tabular-nums text-[13px] text-muted-foreground">{formatDate(exp.incurredAt, locale)}</TableCell>
-                    <TableCell className="font-medium text-foreground">{exp.title || "—"}</TableCell>
-                    <TableCell className="text-muted-foreground">{exp.categoryName}</TableCell>
-                    <TableCell className="text-muted-foreground">{exp.vendor || "—"}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums text-foreground">{money(exp.amount, exp.currencyCode)}</TableCell>
-                    <TableCell className="text-muted-foreground">—</TableCell>
-                    <TableCell><ExpenseStatusBadge status={exp.status} /></TableCell>
-                    <TableCell className="text-center text-muted-foreground">—</TableCell>
-                    <TableCell className="text-muted-foreground">—</TableCell>
-                    <TableCell className="text-right whitespace-nowrap">
-                      <button type="button" className="p-1 text-muted-foreground hover:text-primary" onClick={() => { setEditing(exp); setModalOpen(true); }} title="Edit">
-                        <Pencil className="size-4" />
-                      </button>
-                      <button type="button" className="p-1 text-muted-foreground hover:text-error" onClick={() => setDeleting(exp)} title="Delete">
-                        <Trash2 className="size-4" />
-                      </button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-              <tfoot>
-                <tr className="bg-muted border-t-2 border-border font-semibold">
-                  <td colSpan={4} className="px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.05em] text-foreground">Totals (Filtered)</td>
-                  <td className="px-3 py-2.5 text-right font-mono tabular-nums text-foreground">{money(filteredTotal)}</td>
-                  <td colSpan={5} />
+      {error && <p className="text-error text-sm" role="alert">{error}</p>}
+
+      {/* Category Totals & Budget vs Actual */}
+      <section className="bg-surface-container-lowest border border-outline-variant rounded-lg">
+        <div className="px-4 py-3 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-title-sm font-title-sm text-on-surface">Category Totals &amp; Budget vs Actual</span>
+            <span className="text-label-caps font-label-caps text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant">FY 2024-2025</span>
+          </div>
+          <div className="flex items-center gap-4 text-body-sm font-body-sm">
+            <span className="text-on-surface-variant">Total Actual: <strong className="font-data-mono text-data-mono text-on-surface tabular-nums">{money(totalActual)}</strong></span>
+            <span className="text-on-surface-variant">Total Budget: <strong className="font-data-mono text-data-mono text-on-surface tabular-nums">—</strong></span>
+          </div>
+        </div>
+        <div className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+          {DESIGN_CATEGORIES.map((cat) => {
+            const actual = categoryTotals[cat] ?? 0;
+            const pct = totalActual > 0 ? Math.round((actual / totalActual) * 100) : 0;
+            return (
+              <div key={cat} className="p-3 rounded-lg border border-outline-variant bg-surface-container-lowest flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-label-caps font-label-caps text-on-surface-variant uppercase">{cat}</span>
+                  <span className="font-data-mono text-data-mono text-on-surface tabular-nums">{pct}%</span>
+                </div>
+                <div className="font-data-mono text-data-mono text-on-surface font-semibold tabular-nums">{money(actual)}</div>
+                <div className="w-full h-2 bg-surface-container rounded-full overflow-hidden">
+                  <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, pct)}%` }} />
+                </div>
+                <div className="flex justify-between text-body-sm font-body-sm text-on-surface-variant tabular-nums">
+                  <span>Budget: —</span>
+                  <span className="text-secondary font-medium">On Track</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Filter Bar */}
+      <section className="bg-surface-container-lowest border border-outline-variant rounded-lg p-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+          <div>
+            <label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1" htmlFor="filterDate">
+              {isAr ? "نطاق التاريخ" : "Date Range"}
+            </label>
+            <select
+              className="w-full px-3 py-1.5 text-body-sm font-body-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary focus:ring-offset-1"
+              id="filterDate"
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value)}
+            >
+              <option value="all">{isAr ? "كل التواريخ" : "All Dates (Q1 2025)"}</option>
+              <option value="2025-02">{isAr ? "فبراير 2025" : "February 2025"}</option>
+              <option value="2025-01">{isAr ? "يناير 2025" : "January 2025"}</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1" htmlFor="filterCategory">
+              {isAr ? "الفئة" : "Category"}
+            </label>
+            <select
+              className="w-full px-3 py-1.5 text-body-sm font-body-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary focus:ring-offset-1"
+              id="filterCategory"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="All">{isAr ? "كل الفئات" : "All Categories"}</option>
+              {DESIGN_CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1" htmlFor="filterMethod">
+              {isAr ? "طريقة الدفع" : "Payment Method"}
+            </label>
+            <select
+              className="w-full px-3 py-1.5 text-body-sm font-body-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary focus:ring-offset-1"
+              id="filterMethod"
+              value={method}
+              onChange={(e) => setMethod(e.target.value)}
+            >
+              <option value="All">{isAr ? "كل الطرق" : "All Methods"}</option>
+              <option value="Bank Transfer">{isAr ? "تحويل بنكي" : "Bank Transfer"}</option>
+              <option value="Cash">{isAr ? "نقدًا" : "Cash"}</option>
+              <option value="Check">{isAr ? "شيك" : "Check"}</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1" htmlFor="filterStatus">
+              {isAr ? "الحالة" : "Status"}
+            </label>
+            <select
+              className="w-full px-3 py-1.5 text-body-sm font-body-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary focus:ring-offset-1"
+              id="filterStatus"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="All">{isAr ? "كل الحالات" : "All Statuses"}</option>
+              <option value="Draft">{isAr ? "مسودة" : "Draft"}</option>
+              <option value="Approved">{isAr ? "معتمد" : "Approved"}</option>
+              <option value="Paid">{isAr ? "مدفوع" : "Paid"}</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              className="w-full px-3 py-1.5 rounded-lg border border-primary bg-surface-container-lowest text-on-surface font-body-sm text-body-sm font-medium hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 transition-colors"
+              onClick={resetFilters}
+              type="button"
+            >
+              {isAr ? "إعادة تعيين الفلاتر" : "Reset Filters"}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Expenses Table */}
+      <section className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+        <div className="overflow-x-auto max-h-[460px]">
+          <table className="w-full border-collapse text-left" id="expensesTable">
+            <thead className="sticky top-0 z-10 bg-surface-container border-b border-outline-variant">
+              <tr>
+                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "التاريخ" : "Date"}</th>
+                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "العنوان" : "Title"}</th>
+                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "الفئة" : "Category"}</th>
+                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "المورد" : "Vendor"}</th>
+                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap text-right">{isAr ? "المبلغ (SDG)" : "Amount (SDG)"}</th>
+                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "طريقة الدفع" : "Payment Method"}</th>
+                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "الحالة" : "Status"}</th>
+                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap text-center">{isAr ? "المرفق" : "Attachment"}</th>
+                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "سجّله" : "Recorded By"}</th>
+                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap text-right">{isAr ? "الإجراءات" : "Actions"}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant text-body-sm font-body-sm">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="px-4 py-6 text-center text-on-surface-variant">
+                    {expenses.length === 0 ? t("expenses.none") : t("expenses.noneMatching")}
+                  </td>
                 </tr>
-              </tfoot>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              ) : (
+                filtered.map((exp) => (
+                  <tr key={exp.id} className="hover:bg-surface-container-low transition-colors">
+                    <td className="px-3 py-2 whitespace-nowrap font-data-mono text-data-mono text-on-surface-variant tabular-nums">
+                      {formatDate(exp.incurredAt, locale)}
+                    </td>
+                    <td className="px-3 py-2 font-medium text-on-surface">{exp.title || "—"}</td>
+                    <td className="px-3 py-2 text-on-surface-variant">{exp.categoryName}</td>
+                    <td className="px-3 py-2 text-on-surface-variant">{exp.vendor || "—"}</td>
+                    <td className="px-3 py-2 text-right font-data-mono text-data-mono text-on-surface tabular-nums">
+                      {money(exp.amount, exp.currencyCode)}
+                    </td>
+                    <td className="px-3 py-2 text-on-surface-variant">—</td>
+                    <td className="px-3 py-2">
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded border text-label-caps font-label-caps ${STATUS_STYLE[exp.status]}`}>
+                        {STATUS_LABEL[exp.status]}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-center">
+                      <button className="text-on-surface hover:text-primary focus:outline-none" title={isAr ? "عرض الإيصال" : "View Receipt"} type="button">
+                        <Paperclip className="size-[18px]" />
+                      </button>
+                    </td>
+                    <td className="px-3 py-2 text-on-surface-variant">—</td>
+                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                      <button
+                        className="p-1 text-on-surface-variant hover:text-primary"
+                        onClick={() => { setEditing(exp); setModalOpen(true); }}
+                        title={isAr ? "تعديل" : "Edit"}
+                        type="button"
+                      >
+                        <Pencil className="size-[18px]" />
+                      </button>
+                      <button
+                        className="p-1 text-on-surface-variant hover:text-error"
+                        onClick={() => setDeleting(exp)}
+                        title={isAr ? "حذف" : "Delete"}
+                        type="button"
+                      >
+                        <Trash2 className="size-[18px]" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            <tfoot className="bg-surface-container-low border-t-2 border-outline-variant text-body-sm font-body-sm font-semibold">
+              <tr>
+                <td className="px-3 py-2.5 text-on-surface uppercase text-label-caps font-label-caps" colSpan={4}>
+                  {isAr ? "الإجمالي (المفلتر)" : "Totals (Filtered)"}
+                </td>
+                <td className="px-3 py-2.5 text-right font-data-mono text-data-mono text-on-surface tabular-nums">
+                  {money(filteredTotal)}
+                </td>
+                <td className="px-3 py-2.5" colSpan={5}></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
 
-      <CreateExpenseModal open={modalOpen} onOpenChange={setModalOpen} onSaved={onChanged} initial={editing} />
+      <CreateExpenseModal open={modalOpen} onOpenChange={setModalOpen} onSaved={load} initial={editing} />
 
+      {/* Delete Confirmation Modal */}
       <Dialog open={!!deleting} onOpenChange={(o) => { if (!o) setDeleting(null); }}>
         <DialogContent className="max-w-sm">
-          <DialogHeader><DialogTitle>Confirm Deletion</DialogTitle></DialogHeader>
-          <p className="text-[13px] text-muted-foreground">Are you sure you want to remove this expense record? This action cannot be undone.</p>
-          {actionError && <p className="text-destructive text-sm" role="alert">{actionError}</p>}
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="size-5 text-error" />
+              {isAr ? "تأكيد الحذف" : "Confirm Deletion"}
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-body-sm font-body-sm text-on-surface-variant">
+            {isAr ? "هل أنت متأكد من إزالة سجل المصروف هذا؟ لا يمكن التراجع عن هذا الإجراء." : "Are you sure you want to remove this expense record? This action cannot be undone."}
+          </p>
+          {actionError && <p className="text-error text-sm" role="alert">{actionError}</p>}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={confirmDelete}>Delete</Button>
+            <Button variant="outline" onClick={() => setDeleting(null)}>{isAr ? "إلغاء" : "Cancel"}</Button>
+            <Button variant="destructive" onClick={confirmDelete}>{isAr ? "حذف" : "Delete"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
-  );
-}
-
-function ApprovalQueueTab({ expenses, onChanged }: { expenses: Expense[]; onChanged: () => Promise<void> }) {
-  const { money } = useCurrency();
-  const { t, locale } = useI18n();
-  const [working, setWorking] = useState(false);
-  const [rejecting, setRejecting] = useState<Expense | null>(null);
-  const [reason, setReason] = useState("");
-  const [actionError, setActionError] = useState("");
-
-  const pending = useMemo(() => expenses.filter((e) => e.status === "pending"), [expenses]);
-
-  async function approve(id: string) {
-    setWorking(true);
-    setActionError("");
-    try {
-      await financialApiFetch(`/finance/expenses/${id}/approve`, { method: "POST" });
-      await onChanged();
-    } catch (e) {
-      setActionError(e instanceof ApiError ? e.message : t("expenses.approveError"));
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  async function confirmReject() {
-    if (!rejecting || reason.trim() === "") return;
-    setWorking(true);
-    setActionError("");
-    try {
-      await financialApiFetch(`/finance/expenses/${rejecting.id}/reject`, {
-        method: "POST",
-        body: JSON.stringify({ reason: reason.trim() }),
-      });
-      setRejecting(null);
-      setReason("");
-      await onChanged();
-    } catch (e) {
-      setActionError(e instanceof ApiError ? e.message : t("expenses.rejectError"));
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>{t("expenses.tabApprovals")}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        {actionError && <p className="text-destructive text-sm mb-3" role="alert">{actionError}</p>}
-        {pending.length === 0 ? (
-          <div className="text-center py-12"><p className="text-sm text-muted-foreground">{t("expenses.nonePending")}</p></div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("expenses.colTitleReason")}</TableHead>
-                <TableHead>{t("expenses.colCategory")}</TableHead>
-                <TableHead>{t("expenses.colPayee")}</TableHead>
-                <TableHead>{t("expenses.colDate")}</TableHead>
-                <TableHead>{t("expenses.colAmount")}</TableHead>
-                <TableHead className="text-right">{t("expenses.colActions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {pending.map((exp) => (
-                <TableRow key={exp.id}>
-                  <TableCell className="font-medium max-w-xs truncate">{exp.title || "—"}</TableCell>
-                  <TableCell><Badge variant="outline">{exp.categoryName}</Badge></TableCell>
-                  <TableCell className="text-muted-foreground max-w-xs truncate">{exp.vendor || "—"}</TableCell>
-                  <TableCell>{formatDate(exp.incurredAt, locale)}</TableCell>
-                  <TableCell className="tabular-nums">{money(exp.amount, exp.currencyCode)}</TableCell>
-                  <TableCell className="text-right">
-                    <Button size="sm" variant="outline" onClick={() => approve(exp.id)} disabled={working}>{t("expenses.approve")}</Button>
-                    <Button size="sm" variant="destructive" className="ml-2" onClick={() => { setRejecting(exp); setReason(""); }} disabled={working}>{t("expenses.reject")}</Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-
-      <Dialog open={!!rejecting} onOpenChange={(open) => { if (!open) { setRejecting(null); setReason(""); } }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{rejecting ? t("expenses.rejectTitle", { title: rejecting.title }) : t("expenses.reject")}</DialogTitle>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="reject-reason">{t("expenses.reasonRequired")}</Label>
-            <Textarea
-              id="reject-reason"
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder={t("expenses.reasonPlaceholder")}
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setRejecting(null); setReason(""); }}>{t("common.cancel")}</Button>
-            <Button variant="destructive" onClick={confirmReject} disabled={working || reason.trim() === ""}>
-              {working ? t("expenses.rejecting") : t("expenses.rejectExpense")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </Card>
   );
 }

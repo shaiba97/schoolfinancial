@@ -18,8 +18,8 @@ import { useI18n } from "@/lib/i18n/locale-provider";
 import type { MessageKey } from "@/lib/i18n/locale-provider";
 import {
   Download, Lock, Printer, ChevronRight, Plus, Search,
-  PointOfSale, AccountBalanceWallet, Visibility, Block,
-  PersonSearch, Person,
+  CreditCard, Wallet, Eye, Ban,
+  UserSearch, User,
 } from "lucide-react";
 
 const METHOD_LABELS: Record<string, MessageKey> = {
@@ -163,7 +163,7 @@ function PaymentsContent() {
         <div className="xl:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col">
           <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <PointOfSale className="size-5 text-primary" />
+              <CreditCard className="size-5 text-primary" />
               <h2 className="font-title-sm text-title-sm text-on-surface">Quick Payment Panel</h2>
             </div>
             <span className="font-label-caps text-label-caps text-on-surface-variant uppercase">Instant Receipting</span>
@@ -180,7 +180,7 @@ function PaymentsContent() {
         <div className="xl:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col justify-between">
           <div className="px-density-comfortable py-3 border-b border-outline-variant flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <AccountBalanceWallet className="size-5 text-primary" />
+              <Wallet className="size-5 text-primary" />
               <h2 className="font-title-sm text-title-sm text-on-surface">Daily Cash Closing</h2>
             </div>
             <span className="font-data-mono text-data-mono text-on-surface-variant">{todayStr}</span>
@@ -307,13 +307,13 @@ function PaymentsContent() {
                     <td className="px-3 py-2 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
                         <button type="button" onClick={() => setReceipt(p)} className="p-1 rounded text-on-surface hover:bg-surface-container" title="View">
-                          <Visibility className="size-4" />
+                          <Eye className="size-4" />
                         </button>
                         <button type="button" onClick={() => setReceipt(p)} className="p-1 rounded text-on-surface hover:bg-surface-container" title="Reprint receipt">
                           <Printer className="size-4" />
                         </button>
                         <button type="button" className="p-1 rounded text-error hover:bg-error-container/40" title="Void">
-                          <Block className="size-4" />
+                          <Ban className="size-4" />
                         </button>
                       </div>
                     </td>
