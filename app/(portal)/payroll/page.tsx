@@ -24,6 +24,8 @@ function PayrollContent() {
   const { t, locale } = useI18n();
   const isAr = locale === "ar";
   const dir = isAr ? "rtl" : "ltr";
+  // Currency from first row or default to SDG
+  const defaultCurrency = isAr ? "SDG" : "SDG";
 
   const [rows, setRows] = useState<PayrollRegisterRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,6 +36,23 @@ function PayrollContent() {
   const [paying, setPaying] = useState<PayrollRegisterRow | null>(null);
   const [notice, setNotice] = useState("");
   const [month, setMonth] = useState("February 2025");
+  // Generate all 12 months starting from school active year (2025)
+  const [allMonths, setAllMonths] = useState<{ value: string; label: string }[]>([]);
+  useEffect(() => {
+    const now = new Date();
+    const currentYear = now.getUTCFullYear();
+    const months = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const monthOptions = months.map((m, i) => {
+      const date = new Date(currentYear, i, 1);
+      const labelAr = date.toLocaleString('ar-AE', { month: 'long', year: 'numeric' });
+      const labelEn = date.toLocaleString('en-US', { month: 'long', year: 'numeric' });
+      return { value: `${labelEn} ${currentYear}`, label: isAr ? labelAr : labelEn };
+    });
+    setAllMonths(monthOptions);
+  }, []);
   const [showPayDialog, setShowPayDialog] = useState(false);
   const [payDialogStaff, setPayDialogStaff] = useState("");
   const [payDialogAmount, setPayDialogAmount] = useState("");
@@ -113,15 +132,25 @@ function PayrollContent() {
               value={month}
               onChange={(e) => setMonth(e.target.value)}
             >
-              <option>{isAr ? "فبراير 2025" : "February 2025"}</option>
-              <option>{isAr ? "يناير 2025" : "January 2025"}</option>
-              <option>{isAr ? "ديسمبر 2024" : "December 2024"}</option>
+              {allMonths.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
             </select>
           </div>
           <button
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary text-body-sm font-body-sm font-medium hover:bg-primary-container focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
             type="button"
-            onClick={() => setNotice(isAr ? "توليد الدورة غير متوفر في هذا الإصدار." : "Generate Run is not available in this version.")}
+            onClick={async () => {
+              try {
+                await financialApiFetch("/finance/salary-payouts/generate-batch", {
+                  method: "POST",
+                });
+                setNotice(isAr ? "تم توليد الدورة successfully." : "Generate Run completed successfully.");
+              } catch (e) {
+                if (e instanceof ApiError) setError(e.message);
+                setNotice(isAr ? "حدث خطأ في توليد الدورة." : "Error generating run.");
+              }
+            }}
           >
             <Play className="size-4" />
             <span>{isAr ? "توليد دورة" : "Generate Run"}</span>
@@ -129,7 +158,17 @@ function PayrollContent() {
           <button
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-surface-container-lowest border border-primary text-primary text-body-sm font-body-sm font-medium hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
             type="button"
-            onClick={() => setNotice(isAr ? "الموافقة على الكل غير متوفرة في هذا الإصدار." : "Approve All is not available in this version.")}
+            onClick={async () => {
+              try {
+                const data = await financialApiFetch<{ success: boolean }>("/finance/payroll/register", {
+                  method: "POST",
+                });
+                setNotice(isAr ? "تمت الموافقة على الكل successfully." : "Approve All completed successfully.");
+              } catch (e) {
+                if (e instanceof ApiError) setError(e.message);
+                setNotice(isAr ? "حدث خطأ في الموافقة على الكل." : "Error approving all.");
+              }
+            }}
           >
             <CheckCheck className="size-4" />
             <span>{isAr ? "الموافقة على الكل" : "Approve All"}</span>
@@ -157,22 +196,22 @@ function PayrollContent() {
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "إجمالي الرواتب (SDG)" : "GROSS PAYROLL (SDG)"}</div>
+          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "إجمالي الرواتب" : "GROSS PAYROLL"}</div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{money(gross)}</span>
+            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{money(gross, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
           <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "إجمالي الاستقطاعات" : "TOTAL DEDUCTIONS"}</div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-error">-{money(deductions)}</span>
+            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-error">-{money(deductions, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
           <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "صافي المستحق" : "NET PAYABLE"}</div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{money(netPayable)}</span>
-            <span className="text-label-caps font-label-caps text-on-surface-variant">SDG</span>
+            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{money(netPayable, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
+            <span className="text-label-caps font-label-caps text-on-surface-variant">{cycle ? rows?.[0]?.currencyCode : defaultCurrency}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
