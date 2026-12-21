@@ -218,33 +218,33 @@ function PayrollContent() {
       {/* Summary Strip (5-Column Institutional KPIs) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚Â¥ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â¸Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Â " : "TOTAL STAFF"}</div>
+          <div className="truncate text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚Â¥ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â¸Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Â " : "TOTAL STAFF"}</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{totalStaff}</span>
             <span className="text-body-sm font-body-sm text-on-surface-variant">{isAr ? "Ãƒâ„¢Ã¢â‚¬Â ÃƒËœÃ‚Â´ÃƒËœÃ‚Â·" : "Active"}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚Â¥ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨" : "GROSS PAYROLL"}</div>
+          <div className="truncate">{isAr ? "ÃƒËœÃ‚Â¥ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨" : "GROSS PAYROLL"}</div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{money(gross, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
+            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface truncate">{money(gross, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚Â¥ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â§ÃƒËœÃ‚Â³ÃƒËœÃ‚ÂªÃƒâ„¢Ã¢â‚¬Å¡ÃƒËœÃ‚Â·ÃƒËœÃ‚Â§ÃƒËœÃ‚Â¹ÃƒËœÃ‚Â§ÃƒËœÃ‚Âª" : "TOTAL DEDUCTIONS"}</div>
+          <div className="truncate text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚Â¥ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â§ÃƒËœÃ‚Â³ÃƒËœÃ‚ÂªÃƒâ„¢Ã¢â‚¬Å¡ÃƒËœÃ‚Â·ÃƒËœÃ‚Â§ÃƒËœÃ‚Â¹ÃƒËœÃ‚Â§ÃƒËœÃ‚Âª" : "TOTAL DEDUCTIONS"}</div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-error">-{money(deductions, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
+            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-error truncate">-{money(deductions, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚ÂµÃƒËœÃ‚Â§Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â³ÃƒËœÃ‚ÂªÃƒËœÃ‚Â­Ãƒâ„¢Ã¢â‚¬Å¡" : "NET PAYABLE"}</div>
+          <div className="truncate text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚ÂµÃƒËœÃ‚Â§Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â³ÃƒËœÃ‚ÂªÃƒËœÃ‚Â­Ãƒâ„¢Ã¢â‚¬Å¡" : "NET PAYABLE"}</div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{money(netPayable, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
+            <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface truncate">{money(netPayable, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
             <span className="text-label-caps font-label-caps text-on-surface-variant">{cycle ? rows?.[0]?.currencyCode : defaultCurrency}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚Â­ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â© ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â¯Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â±ÃƒËœÃ‚Â©" : "RUN STATUS"}</div>
+          <div className="truncate">{isAr ? "ÃƒËœÃ‚Â­ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â© ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â¯Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â±ÃƒËœÃ‚Â©" : "RUN STATUS"}</div>
           <div className="mt-2 flex items-center gap-2">
             <span className="inline-flex items-center px-2 py-0.5 rounded border border-primary bg-surface-container-low text-label-caps font-label-caps text-primary">
               {isAr ? "Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¹ÃƒËœÃ‚ÂªÃƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¯" : "Approved"}
@@ -413,7 +413,7 @@ function PayrollContent() {
         >
           <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
             <div>
-              <div className="text-label-caps font-label-caps text-on-surface-variant">
+              <div className="truncate text-label-caps font-label-caps text-on-surface-variant">
                 {isAr ? "Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¹ÃƒËœÃ‚Â§Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Â ÃƒËœÃ‚Â© ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚ÂµÃƒËœÃ‚Â±Ãƒâ„¢Ã¯Â¿Â½" : "DISBURSEMENT PREVIEW"}
               </div>
               <h3 className="text-title-sm font-title-sm text-on-surface" id="pay-dialog-title">
