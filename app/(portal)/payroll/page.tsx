@@ -142,10 +142,21 @@ function PayrollContent() {
             type="button"
             onClick={async () => {
               try {
+                const parts = month.split(" ");
+                const monthName = parts[0];
+                const year = parseInt(parts[1], 10);
+                const monthIndex = ["January","February","March","April","May","June","July","August","September","October","November","December"].indexOf(monthName);
+                const start = new Date(Date.UTC(year, monthIndex, 1));
+                const end = new Date(Date.UTC(year, monthIndex + 1, 0));
                 await financialApiFetch("/finance/salary-payouts/generate-batch", {
                   method: "POST",
+                  body: JSON.stringify({
+                    periodStart: start.toISOString().slice(0, 10),
+                    periodEnd: end.toISOString().slice(0, 10),
+                  }),
                 });
                 setNotice(isAr ? "تم توليد الدورة successfully." : "Generate Run completed successfully.");
+                await load();
               } catch (e) {
                 if (e instanceof ApiError) setError(e.message);
                 setNotice(isAr ? "حدث خطأ في توليد الدورة." : "Error generating run.");
@@ -160,10 +171,21 @@ function PayrollContent() {
             type="button"
             onClick={async () => {
               try {
-                const data = await financialApiFetch<{ success: boolean }>("/finance/payroll/register", {
-                  method: "POST",
-                });
+                // Fetch all pending payouts for this tenant
+                const data = await financialApiFetch<{ id: string; status: string; userId: string }[]>("/finance/payroll/register?status=pending");
+                const pending = Array.isArray(data) ? data.filter((r) => r.status === "pending" || r.status === "pending") : [];
+                if (pending.length === 0) {
+                  setNotice(isAr ? "لا توجد عملياتPending للموافقة." : "No pending payouts to approve.");
+                  return;
+                }
+                // Approve each pending payout individually
+                for (const payout of pending) {
+                  await financialApiFetch(`/finance/salary-payouts/${payout.id}/approve`, {
+                    method: "POST",
+                  });
+                }
                 setNotice(isAr ? "تمت الموافقة على الكل successfully." : "Approve All completed successfully.");
+                await load();
               } catch (e) {
                 if (e instanceof ApiError) setError(e.message);
                 setNotice(isAr ? "حدث خطأ في الموافقة على الكل." : "Error approving all.");
