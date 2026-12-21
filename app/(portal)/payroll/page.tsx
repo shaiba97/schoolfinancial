@@ -114,18 +114,18 @@ function PayrollContent() {
       <section className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-label-caps font-label-caps text-on-surface-variant mb-1">
-            <span>{isAr ? "ÃƒËœÃ‚Â¯Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â±ÃƒËœÃ‚Â© ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨" : "PAYROLL RUN"}</span>
+            <span>{isAr ? "تشغيل المرتبات" : "PAYROLL RUN"}</span>
             <span>•</span>
-            <span>{isAr ? "ÃƒËœÃ‚Â³ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Å¾ Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¤ÃƒËœÃ‚Â³ÃƒËœÃ‚Â³Ãƒâ„¢Ã…Â " : "INSTITUTIONAL LEDGER"}</span>
+            <span>{isAr ? "دفتر المؤسسة" : "INSTITUTIONAL LEDGER"}</span>
           </div>
           <h1 className="text-headline-md font-headline-md text-on-surface">
-            {isAr ? "ÃƒËœÃ‚Â±Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â¸Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Â " : "Staff Payroll"}
+            {isAr ? "كشوف المرتبات" : "Staff Payroll"}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* Month Selector */}
           <div className="flex items-center">
-            <label className="sr-only" htmlFor="payroll-month">{isAr ? "ÃƒËœÃ‚Â´Ãƒâ„¢Ã¢â‚¬Â¡ÃƒËœÃ‚Â± ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨" : "Payroll Month"}</label>
+            <label className="sr-only" htmlFor="payroll-month">{isAr ? "شهر المرتبات" : "Payroll Month"}</label>
             <select
               id="payroll-month"
               className="px-3 py-2 text-body-sm font-body-sm font-medium bg-surface-container-lowest border border-outline-variant rounded text-on-surface focus:outline-none focus:border-primary"
@@ -155,16 +155,16 @@ function PayrollContent() {
                     periodEnd: end.toISOString().slice(0, 10),
                   }),
                 });
-                setNotice(isAr ? "ÃƒËœÃ‚ÂªÃƒâ„¢Ã¢â‚¬Â¦ ÃƒËœÃ‚ÂªÃƒâ„¢Ã‹â€ Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â ÃƒËœÃ‚Â¯ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â¯Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â±ÃƒËœÃ‚Â© successfully." : "Generate Run completed successfully.");
+                setNotice(isAr ? "تم تشغيل المرتبات بنجاح." : "Generate Run completed successfully.");
                 await load();
               } catch (e) {
                 if (e instanceof ApiError) setError(e.message);
-                setNotice(isAr ? "ÃƒËœÃ‚Â­ÃƒËœÃ‚Â¯ÃƒËœÃ‚Â« ÃƒËœÃ‚Â®ÃƒËœÃ‚Â·ÃƒËœÃ‚Â£ Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â  ÃƒËœÃ‚ÂªÃƒâ„¢Ã‹â€ Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â ÃƒËœÃ‚Â¯ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â¯Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â±ÃƒËœÃ‚Â©." : "Error generating run.");
+                setNotice(isAr ? "حدث خطأ في تشغيل المرتبات." : "Error generating run.");
               }
             }}
           >
             <Play className="size-4" />
-            <span>{isAr ? "ÃƒËœÃ‚ÂªÃƒâ„¢Ã‹â€ Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â ÃƒËœÃ‚Â¯ ÃƒËœÃ‚Â¯Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â±ÃƒËœÃ‚Â©" : "Generate Run"}</span>
+            <span>{isAr ? "تشغيل المرتبات" : "Generate Run"}</span>
           </button>
           <button
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-surface-container-lowest border border-primary text-primary text-body-sm font-body-sm font-medium hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
@@ -200,7 +200,7 @@ function PayrollContent() {
             }}
           >
             <CheckCheck className="size-4" />
-            <span>{isAr ? "ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã¢â‚¬Å¡ÃƒËœÃ‚Â© ÃƒËœÃ‚Â¹Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â° ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã†â€™Ãƒâ„¢Ã¢â‚¬Å¾" : "Approve All"}</span>
+            <span>{isAr ? "موافق الكل" : "Approve All"}</span>
           </button>
           <button
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-surface-container-lowest border border-outline-variant text-on-surface text-body-sm font-body-sm font-medium hover:border-primary hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
@@ -208,7 +208,7 @@ function PayrollContent() {
             onClick={exportCsv}
           >
             <Download className="size-4" />
-            <span>{isAr ? "ÃƒËœÃ‚ÂªÃƒËœÃ‚ÂµÃƒËœÃ‚Â¯Ãƒâ„¢Ã…Â ÃƒËœÃ‚Â± Ãƒâ„¢Ã†â€™ÃƒËœÃ‚Â´Ãƒâ„¢Ã¯Â¿Â½ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨ Excel" : "Export Payroll Excel"}</span>
+            <span>{isAr ? "تصدير كشوف المرتبات إكسل" : "Export Payroll Excel"}</span>
           </button>
         </div>
       </section>
@@ -218,38 +218,38 @@ function PayrollContent() {
       {/* Summary Strip (5-Column Institutional KPIs) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="truncate text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚Â¥ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â¸Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Â " : "TOTAL STAFF"}</div>
+          <div className="truncate text-label-caps font-label-caps text-on-surface-variant">{isAr ? "إجماليstaff" : "TOTAL STAFF"}</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{totalStaff}</span>
-            <span className="text-body-sm font-body-sm text-on-surface-variant">{isAr ? "Ãƒâ„¢Ã¢â‚¬Â ÃƒËœÃ‚Â´ÃƒËœÃ‚Â·" : "Active"}</span>
+            <span className="text-body-sm font-body-sm text-on-surface-variant">{isAr ? "نشط" : "Active"}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="truncate">{isAr ? "ÃƒËœÃ‚Â¥ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨" : "GROSS PAYROLL"}</div>
+          <div className="truncate">{isAr ? "إجمالي الرواتب" : "GROSS PAYROLL"}</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface truncate">{money(gross, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="truncate text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚Â¥ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â§ÃƒËœÃ‚Â³ÃƒËœÃ‚ÂªÃƒâ„¢Ã¢â‚¬Å¡ÃƒËœÃ‚Â·ÃƒËœÃ‚Â§ÃƒËœÃ‚Â¹ÃƒËœÃ‚Â§ÃƒËœÃ‚Âª" : "TOTAL DEDUCTIONS"}</div>
+          <div className="truncate text-label-caps font-label-caps text-on-surface-variant">{isAr ? "إجمالي الخصومات" : "TOTAL DEDUCTIONS"}</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-error truncate">-{money(deductions, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="truncate text-label-caps font-label-caps text-on-surface-variant">{isAr ? "ÃƒËœÃ‚ÂµÃƒËœÃ‚Â§Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â³ÃƒËœÃ‚ÂªÃƒËœÃ‚Â­Ãƒâ„¢Ã¢â‚¬Å¡" : "NET PAYABLE"}</div>
+          <div className="truncate text-label-caps font-label-caps text-on-surface-variant">{isAr ? "صافي الاستحقاق" : "NET PAYABLE"}</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface truncate">{money(netPayable, cycle ? rows?.[0]?.currencyCode : defaultCurrency)}</span>
             <span className="text-label-caps font-label-caps text-on-surface-variant">{cycle ? rows?.[0]?.currencyCode : defaultCurrency}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="truncate">{isAr ? "ÃƒËœÃ‚Â­ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â© ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â¯Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â±ÃƒËœÃ‚Â©" : "RUN STATUS"}</div>
+          <div className="truncate">{isAr ? "حالة التشغيل" : "RUN STATUS"}</div>
           <div className="mt-2 flex items-center gap-2">
             <span className="inline-flex items-center px-2 py-0.5 rounded border border-primary bg-surface-container-low text-label-caps font-label-caps text-primary">
-              {isAr ? "Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¹ÃƒËœÃ‚ÂªÃƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¯" : "Approved"}
+              {isAr ? "موافق" : "Approved"}
             </span>
-            <span className="text-body-sm font-body-sm text-on-surface-variant">{paidCount} / {totalStaff} {isAr ? "Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¯Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â¹" : "Paid"}</span>
+            <span className="text-body-sm font-body-sm text-on-surface-variant">{paidCount} / {totalStaff} {isAr ? "مدفوع" : "Paid"}</span>
           </div>
         </div>
       </section>
@@ -282,14 +282,14 @@ function PayrollContent() {
         <div className="px-4 py-3 border-b border-outline-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-title-sm font-title-sm text-on-surface">
-              {cycle ? `${cycle} ${isAr ? "Ãƒâ„¢Ã†â€™ÃƒËœÃ‚Â´Ãƒâ„¢Ã¯Â¿Â½ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨" : "Payroll Register"}` : (isAr ? "Ãƒâ„¢Ã†â€™ÃƒËœÃ‚Â´Ãƒâ„¢Ã¯Â¿Â½ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨" : "Payroll Register")}
+              {cycle ? `${cycle} ${isAr ? "كشوف المرتبات" : "Payroll Register"}` : (isAr ? "كشوف المرتبات" : "Payroll Register")}
             </h2>
             <span className="text-body-sm font-body-sm text-on-surface-variant">
-              ({isAr ? "Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â­Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã¢â‚¬Å¾ Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã¢â‚¬Â  Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â¸Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¯ÃƒËœÃ‚Â±ÃƒËœÃ‚Â³ÃƒËœÃ‚Â©" : "Loaded from School Staff"})
+              ({isAr ? "محمّل من staff المدرسة" : "Loaded from School Staff"})
             </span>
           </div>
           <div className="flex items-center gap-2 text-body-sm font-body-sm text-on-surface-variant">
-            <span>{isAr ? "ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â¹Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â©:" : "Currency:"}</span>
+            <span>{isAr ? "عملة:" : "Currency:"}</span>
             <span className="font-data-mono text-data-mono text-on-surface font-semibold">SDG</span>
           </div>
         </div>
@@ -298,28 +298,28 @@ function PayrollContent() {
             <thead className="sticky top-0 z-10 bg-surface-container border-b border-outline-variant">
               <tr>
                 <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant whitespace-nowrap">
-                  {isAr ? "ÃƒËœÃ‚Â§ÃƒËœÃ‚Â³Ãƒâ„¢Ã¢â‚¬Â¦ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â¸Ãƒâ„¢Ã¯Â¿Â½ & ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã¢â‚¬Â ÃƒËœÃ‚ÂµÃƒËœÃ‚Â¨" : "Staff Name & Position"}
+                  {isAr ? "اسم staff & المنصب" : "Staff Name & Position"}
                 </th>
                 <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
-                  {isAr ? "ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â£ÃƒËœÃ‚Â³ÃƒËœÃ‚Â§ÃƒËœÃ‚Â³Ãƒâ„¢Ã…Â " : "Base Salary"}
+                  {isAr ? "الراتب الأساسي" : "Base Salary"}
                 </th>
                 <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
-                  {isAr ? "ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â¨ÃƒËœÃ‚Â¯Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â§ÃƒËœÃ‚Âª" : "Allowances"}
+                  {isAr ? "البدلات" : "Allowances"}
                 </th>
                 <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
-                  {isAr ? "ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦Ãƒâ„¢Ã†â€™ÃƒËœÃ‚Â§Ãƒâ„¢Ã¯Â¿Â½ÃƒËœÃ‚Â¢ÃƒËœÃ‚Âª" : "Bonuses"}
+                  {isAr ? "البونص" : "Bonuses"}
                 </th>
                 <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
-                  {isAr ? "ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â§ÃƒËœÃ‚Â³ÃƒËœÃ‚ÂªÃƒâ„¢Ã¢â‚¬Å¡ÃƒËœÃ‚Â·ÃƒËœÃ‚Â§ÃƒËœÃ‚Â¹ÃƒËœÃ‚Â§ÃƒËœÃ‚Âª" : "Deductions"}
+                  {isAr ? "الخصومات" : "Deductions"}
                 </th>
                 <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
-                  {isAr ? "ÃƒËœÃ‚ÂµÃƒËœÃ‚Â§Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨ (SDG)" : "Net Pay (SDG)"}
+                  {isAr ? "صافي الاستحقاق (SDG)" : "Net Pay (SDG)"}
                 </th>
                 <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant whitespace-nowrap">
-                  {isAr ? "ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â­ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â©" : "Status"}
+                  {isAr ? "الحالة" : "Status"}
                 </th>
                 <th className="px-4 py-2.5 text-label-caps font-label-caps text-on-surface-variant text-right whitespace-nowrap">
-                  {isAr ? "ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â¥ÃƒËœÃ‚Â¬ÃƒËœÃ‚Â±ÃƒËœÃ‚Â§ÃƒËœÃ‚Â¡ÃƒËœÃ‚Â§ÃƒËœÃ‚Âª" : "Actions"}
+                  {isAr ? "الإجراءات" : "Actions"}
                 </th>
               </tr>
             </thead>
@@ -351,11 +351,11 @@ function PayrollContent() {
                   <td className="px-4 py-2 whitespace-nowrap">
                     {r.status === "paid" ? (
                       <span className="inline-flex items-center px-2 py-0.5 rounded border border-secondary bg-secondary-container/20 text-label-caps font-label-caps text-secondary">
-                        {isAr ? "Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¯Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â¹" : "Paid"}
+                        {isAr ? "مدفوع" : "Paid"}
                       </span>
                     ) : (
                       <span className="inline-flex items-center px-2 py-0.5 rounded border border-outline bg-surface-container-low text-label-caps font-label-caps text-on-surface-variant">
-                        {isAr ? "Ãƒâ„¢Ã¢â‚¬Å¡Ãƒâ„¢Ã…Â ÃƒËœÃ‚Â¯ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Â ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¸ÃƒËœÃ‚Â§ÃƒËœÃ‚Â±" : "Pending"}
+                        {isAr ? "قيد الانتظار" : "Pending"}
                       </span>
                     )}
                   </td>
@@ -367,7 +367,7 @@ function PayrollContent() {
                         onClick={() => setPaying(r)}
                         disabled={!r.payable}
                       >
-                        {isAr ? "ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¹ÃƒËœÃ‚Â¯Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Å¾ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚ÂªÃƒËœÃ‚Â³Ãƒâ„¢Ã‹â€ Ãƒâ„¢Ã…Â ÃƒËœÃ‚Â§ÃƒËœÃ‚Âª" : "Edit Adjustments"}
+                        {isAr ? "تعديل التعديلات" : "Edit Adjustments"}
                       </button>
                       {r.status !== "paid" ? (
                         <button
@@ -375,7 +375,7 @@ function PayrollContent() {
                           type="button"
                           onClick={() => openPayDialog(r.name, money(r.netPay, r.currencyCode))}
                         >
-                          {isAr ? "ÃƒËœÃ‚Â¯Ãƒâ„¢Ã¯Â¿Â½ÃƒËœÃ‚Â¹" : "Pay"}
+                          {isAr ? "دفع" : "Pay"}
                         </button>
                       ) : (
                         <button
@@ -383,12 +383,12 @@ function PayrollContent() {
                           type="button"
                           disabled
                         >
-                          {isAr ? "Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¯Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â¹" : "Paid"}
+                          {isAr ? "مدفوع" : "Paid"}
                         </button>
                       )}
                       <button
                         className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
-                        title={isAr ? "ÃƒËœÃ‚Â·ÃƒËœÃ‚Â¨ÃƒËœÃ‚Â§ÃƒËœÃ‚Â¹ÃƒËœÃ‚Â© Ãƒâ„¢Ã¢â‚¬Å¡ÃƒËœÃ‚Â³Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â© ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨" : "Print Payslip"}
+                        title={isAr ? "طباعة كشف المرتبات" : "Print Payslip"}
                         type="button"
                         onClick={() => window.open(`/print/payslip?userId=${r.userId}`, "_blank")}
                       >
@@ -414,14 +414,14 @@ function PayrollContent() {
           <div className="flex items-center justify-between pb-3 border-b border-outline-variant">
             <div>
               <div className="truncate text-label-caps font-label-caps text-on-surface-variant">
-                {isAr ? "Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¹ÃƒËœÃ‚Â§Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Â ÃƒËœÃ‚Â© ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚ÂµÃƒËœÃ‚Â±Ãƒâ„¢Ã¯Â¿Â½" : "DISBURSEMENT PREVIEW"}
+                {isAr ? "معاينة الصرف" : "DISBURSEMENT PREVIEW"}
               </div>
               <h3 className="text-title-sm font-title-sm text-on-surface" id="pay-dialog-title">
-                {isAr ? "ÃƒËœÃ‚Â¯Ãƒâ„¢Ã¯Â¿Â½ÃƒËœÃ‚Â¹ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨" : "Pay Salary"}
+                {isAr ? "دفع المرتبات" : "Pay Salary"}
               </h3>
             </div>
             <button
-              aria-label={isAr ? "ÃƒËœÃ‚Â¥ÃƒËœÃ‚ÂºÃƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¡" : "Close dialog"}
+              aria-label={isAr ? "إغلاق" : "Close dialog"}
               className="p-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low"
               onClick={() => setShowPayDialog(false)}
               type="button"
@@ -434,7 +434,7 @@ function PayrollContent() {
               <div>
                 <div className="text-body-md font-body-md font-semibold text-on-surface">{payDialogStaff}</div>
                 <div className="text-body-sm font-body-sm text-on-surface-variant">
-                  {month} • {isAr ? "ÃƒËœÃ‚ÂµÃƒËœÃ‚Â§Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â³ÃƒËœÃ‚ÂªÃƒËœÃ‚Â­Ãƒâ„¢Ã¢â‚¬Å¡" : "Net Payable"}
+                  {month} • {isAr ? "صافي الاستحقاق" : "Net Payable"}
                 </div>
               </div>
               <div className="text-right">
@@ -443,20 +443,20 @@ function PayrollContent() {
             </div>
             <div>
               <label className="block text-label-caps font-label-caps text-on-surface-variant mb-1" htmlFor="payment-method">
-                {isAr ? "ÃƒËœÃ‚Â·ÃƒËœÃ‚Â±Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Å¡ÃƒËœÃ‚Â© ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â¯Ãƒâ„¢Ã¯Â¿Â½ÃƒËœÃ‚Â¹" : "PAYMENT METHOD"}
+                {isAr ? "طريقة الدفع" : "PAYMENT METHOD"}
               </label>
               <select
                 className="w-full px-3 py-2 text-body-sm font-body-sm bg-surface-container-lowest border border-outline-variant rounded text-on-surface focus:outline-none focus:border-primary"
                 id="payment-method"
               >
-                <option>{isAr ? "Bankak / ÃƒËœÃ‚ÂªÃƒËœÃ‚Â­Ãƒâ„¢Ã‹â€ Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Å¾ ÃƒËœÃ‚Â¨Ãƒâ„¢Ã¢â‚¬Â Ãƒâ„¢Ã†â€™Ãƒâ„¢Ã…Â " : "Bankak / Bank Transfer"}</option>
-                <option>{isAr ? "ÃƒËœÃ‚ÂµÃƒËœÃ‚Â±Ãƒâ„¢Ã¯Â¿Â½ Ãƒâ„¢Ã¢â‚¬Â Ãƒâ„¢Ã¢â‚¬Å¡ÃƒËœÃ‚Â¯Ãƒâ„¢Ã…Â " : "Cash Disbursement"}</option>
-                <option>{isAr ? "ÃƒËœÃ‚Â´Ãƒâ„¢Ã…Â Ãƒâ„¢Ã†â€™" : "Cheque"}</option>
+                <option>{isAr ? "Bankak / Bankak / تحويل بنكي" : "Bankak / Bank Transfer"}</option>
+                <option>{isAr ? "صرف نقداً" : "Cash Disbursement"}</option>
+                <option>{isAr ? "شيك" : "Cheque"}</option>
               </select>
             </div>
             <div>
               <label className="block text-label-caps font-label-caps text-on-surface-variant mb-1" htmlFor="payment-reference">
-                {isAr ? "ÃƒËœÃ‚Â±Ãƒâ„¢Ã¢â‚¬Å¡Ãƒâ„¢Ã¢â‚¬Â¦ ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â±ÃƒËœÃ‚Â¬ÃƒËœÃ‚Â¹" : "REFERENCE #"}
+                {isAr ? "رقم المرجع" : "REFERENCE #"}
               </label>
               <input
                 className="w-full px-3 py-2 font-data-mono text-data-mono bg-surface-container-lowest border border-outline-variant rounded text-on-surface focus:outline-none focus:border-primary"
@@ -472,7 +472,7 @@ function PayrollContent() {
               onClick={() => setShowPayDialog(false)}
               type="button"
             >
-              {isAr ? "ÃƒËœÃ‚Â¥Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚ÂºÃƒËœÃ‚Â§ÃƒËœÃ‚Â¡" : "Cancel"}
+              {isAr ? "إلغاء" : "Cancel"}
             </button>
             <button
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-on-primary text-body-sm font-body-sm font-medium hover:bg-primary-container focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
@@ -480,7 +480,7 @@ function PayrollContent() {
               onClick={() => setShowPayDialog(false)}
             >
               <Printer className="size-4" />
-              <span>{isAr ? "ÃƒËœÃ‚Â¯Ãƒâ„¢Ã¯Â¿Â½ÃƒËœÃ‚Â¹ & ÃƒËœÃ‚Â·ÃƒËœÃ‚Â¨ÃƒËœÃ‚Â§ÃƒËœÃ‚Â¹ÃƒËœÃ‚Â© ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Å¡ÃƒËœÃ‚Â³Ãƒâ„¢Ã…Â Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â©" : "Pay & Print Payslip"}</span>
+              <span>{isAr ? "دفع & طباعة كشف المرتبات" : "Pay & Print Payslip"}</span>
             </button>
           </div>
         </section>
