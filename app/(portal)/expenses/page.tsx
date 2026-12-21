@@ -7,14 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
+
 import { financialApiFetch, ApiError } from "@/lib/api/client";
 import type { Expense, ExpenseCategoryKey } from "@/lib/api/types";
 import { CreateExpenseModal, EXPENSE_CATEGORY_LABEL, categoryKeyForName } from "@/components/finance/create-expense-modal";
@@ -40,9 +38,7 @@ const STATUS_STYLE: Record<Expense["status"], string> = {
 
 export default function ExpensesPage() {
   return (
-    <Suspense fallback={<div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>}>
-      <ExpensesContent />
-    </Suspense>
+    <Suspense fallback={<div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>}><ExpensesContent /></Suspense>
   );
 }
 
@@ -139,7 +135,7 @@ function ExpensesContent() {
   return (
     <div dir={dir} className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <section className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <h1 className="text-headline-md font-headline-md text-on-surface">
             {isAr ? "المصروفات" : "Expenses"}
@@ -149,16 +145,15 @@ function ExpensesContent() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <button
+          <Button
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-on-primary font-body-sm text-body-sm font-semibold hover:bg-primary-container focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors"
             onClick={() => { setEditing(null); setModalOpen(true); }}
             type="button"
           >
-            <Plus className="size-[18px]" />
-            <span>+ Add Expense</span>
-          </button>
+            <Plus className="size-[18px]" /> <span>{isAr ? "إضافة مصروف جديد" : "+ Add Expense"}</span>
+          </Button>
         </div>
-      </div>
+      </section>
 
       {error && <p className="text-error text-sm" role="alert">{error}</p>}
 
@@ -166,7 +161,7 @@ function ExpensesContent() {
       <section className="bg-surface-container-lowest border border-outline-variant rounded-lg">
         <div className="px-4 py-3 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-title-sm font-title-sm text-on-surface">Category Totals &amp; Budget vs Actual</span>
+            <span className="text-title-sm font-title-sm text-on-surface">Category Totals & Budget vs Actual</span>
             <span className="text-label-caps font-label-caps text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded border border-outline-variant">FY 2024-2025</span>
           </div>
           <div className="flex items-center gap-4 text-body-sm font-body-sm">
@@ -190,7 +185,7 @@ function ExpensesContent() {
                 </div>
                 <div className="flex justify-between text-body-sm font-body-sm text-on-surface-variant tabular-nums">
                   <span>Budget: —</span>
-                  <span className="text-secondary font-medium">On Track</span>
+                  <span className="text-secondary font-medium">{isAr ? "على المسار" : "On Track"}</span>
                 </div>
               </div>
             );
@@ -202,12 +197,11 @@ function ExpensesContent() {
       <section className="bg-surface-container-lowest border border-outline-variant rounded-lg p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
           <div>
-            <label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1" htmlFor="filterDate">
+            <Label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1">
               {isAr ? "نطاق التاريخ" : "Date Range"}
-            </label>
+            </Label>
             <select
               className="w-full px-3 py-1.5 text-body-sm font-body-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary focus:ring-offset-1"
-              id="filterDate"
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
             >
@@ -217,12 +211,11 @@ function ExpensesContent() {
             </select>
           </div>
           <div>
-            <label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1" htmlFor="filterCategory">
+            <Label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1">
               {isAr ? "الفئة" : "Category"}
-            </label>
+            </Label>
             <select
               className="w-full px-3 py-1.5 text-body-sm font-body-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary focus:ring-offset-1"
-              id="filterCategory"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
             >
@@ -233,12 +226,11 @@ function ExpensesContent() {
             </select>
           </div>
           <div>
-            <label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1" htmlFor="filterMethod">
+            <Label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1">
               {isAr ? "طريقة الدفع" : "Payment Method"}
-            </label>
+            </Label>
             <select
               className="w-full px-3 py-1.5 text-body-sm font-body-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary focus:ring-offset-1"
-              id="filterMethod"
               value={method}
               onChange={(e) => setMethod(e.target.value)}
             >
@@ -249,12 +241,11 @@ function ExpensesContent() {
             </select>
           </div>
           <div>
-            <label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1" htmlFor="filterStatus">
+            <Label className="block text-label-caps font-label-caps text-on-surface-variant uppercase mb-1">
               {isAr ? "الحالة" : "Status"}
-            </label>
+            </Label>
             <select
               className="w-full px-3 py-1.5 text-body-sm font-body-sm bg-surface-container-lowest border border-outline-variant rounded-lg text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary focus:ring-offset-1"
-              id="filterStatus"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -265,13 +256,13 @@ function ExpensesContent() {
             </select>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <Button
               className="w-full px-3 py-1.5 rounded-lg border border-primary bg-surface-container-lowest text-on-surface font-body-sm text-body-sm font-medium hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 transition-colors"
               onClick={resetFilters}
               type="button"
             >
               {isAr ? "إعادة تعيين الفلاتر" : "Reset Filters"}
-            </button>
+            </Button>
           </div>
         </div>
       </section>
@@ -279,22 +270,22 @@ function ExpensesContent() {
       {/* Expenses Table */}
       <section className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
         <div className="overflow-x-auto max-h-[460px]">
-          <table className="w-full border-collapse text-left" id="expensesTable">
-            <thead className="sticky top-0 z-10 bg-surface-container border-b border-outline-variant">
-              <tr>
-                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "التاريخ" : "Date"}</th>
-                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "العنوان" : "Title"}</th>
-                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "الفئة" : "Category"}</th>
-                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "المورد" : "Vendor"}</th>
-                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap text-right">{isAr ? "المبلغ (SDG)" : "Amount (SDG)"}</th>
-                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "طريقة الدفع" : "Payment Method"}</th>
-                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "الحالة" : "Status"}</th>
-                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap text-center">{isAr ? "المرفق" : "Attachment"}</th>
-                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "سجّله" : "Recorded By"}</th>
-                <th className="px-3 py-2.5 text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap text-right">{isAr ? "الإجراءات" : "Actions"}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant text-body-sm font-body-sm">
+          <Table className="w-full border-collapse text-left" id="expensesTable">
+            <TableHead>
+              <TableRow>
+                <TableHead className="text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "التاريخ" : "Date"}</TableHead>
+                <TableHead className="text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "العنوان" : "Title"}</TableHead>
+                <TableHead className="text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "الفئة" : "Category"}</TableHead>
+                <TableHead className="text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "المورد" : "Vendor"}</TableHead>
+                <TableHead className="text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap text-right">{isAr ? "المبلغ (SDG)" : "Amount (SDG)"}</TableHead>
+                <TableHead className="text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "طريقة الدفع" : "Payment Method"}</TableHead>
+                <TableHead className="text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "الحالة" : "Status"}</TableHead>
+                <TableHead className="text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap text-center">{isAr ? "المرفق" : "Attachment"}</TableHead>
+                <TableHead className="text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap">{isAr ? "سجّله" : "Recorded By"}</TableHead>
+                <TableHead className="text-label-caps font-label-caps text-on-surface-variant uppercase whitespace-nowrap text-right">{isAr ? "الإجراءات" : "Actions"}</TableHead>
+              </TableRow>
+            </TableHead>
+            <TableBody className="divide-y divide-outline-variant text-body-sm font-body-sm">
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="px-4 py-6 text-center text-on-surface-variant">
@@ -303,50 +294,50 @@ function ExpensesContent() {
                 </tr>
               ) : (
                 filtered.map((exp) => (
-                  <tr key={exp.id} className="hover:bg-surface-container-low transition-colors">
-                    <td className="px-3 py-2 whitespace-nowrap font-data-mono text-data-mono text-on-surface-variant tabular-nums">
-                      {formatDate(exp.incurredAt, locale)}
-                    </td>
-                    <td className="px-3 py-2 font-medium text-on-surface">{exp.title || "—"}</td>
-                    <td className="px-3 py-2 text-on-surface-variant">{exp.categoryName}</td>
-                    <td className="px-3 py-2 text-on-surface-variant">{exp.vendor || "—"}</td>
-                    <td className="px-3 py-2 text-right font-data-mono text-data-mono text-on-surface tabular-nums">
-                      {money(exp.amount, exp.currencyCode)}
-                    </td>
-                    <td className="px-3 py-2 text-on-surface-variant">—</td>
-                    <td className="px-3 py-2">
+                  <TableRow key={exp.id} className="hover:bg-surface-container-low transition-colors">
+                    <TableCell className="px-3 py-2 whitespace-nowrap font-data-mono text-data-mono text-on-surface-variant tabular-nums">{formatDate(exp.incurredAt, locale)}</TableCell>
+                    <TableCell className="px-3 py-2 font-medium text-on-surface">{exp.title || "—"}</TableCell>
+                    <TableCell className="px-3 py-2 text-on-surface-variant">{exp.categoryName}</TableCell>
+                    <TableCell className="px-3 py-2 text-on-surface-variant">{exp.vendor || "—"}</TableCell>
+                    <TableCell className="px-3 py-2 text-right font-data-mono text-data-mono text-on-surface tabular-nums">{money(exp.amount, exp.currencyCode)}</TableCell>
+                    <TableCell className="px-3 py-2 text-on-surface-variant">—</TableCell>
+                    <TableCell className="px-3 py-2">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded border text-label-caps font-label-caps ${STATUS_STYLE[exp.status]}`}>
                         {STATUS_LABEL[exp.status]}
                       </span>
-                    </td>
-                    <td className="px-3 py-2 text-center">
-                      <button className="text-on-surface hover:text-primary focus:outline-none" title={isAr ? "عرض الإيصال" : "View Receipt"} type="button">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-center">
+                      <Button
+                        className="text-on-surface hover:text-primary focus:outline-none"
+                        title={isAr ? "عرض الإيصال" : "View Receipt"}
+                        type="button"
+                      >
                         <Paperclip className="size-[18px]" />
-                      </button>
-                    </td>
-                    <td className="px-3 py-2 text-on-surface-variant">—</td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap">
-                      <button
+                      </Button>
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-on-surface-variant">—</TableCell>
+                    <TableCell className="px-3 py-2 text-right whitespace-nowrap">
+                      <Button
                         className="p-1 text-on-surface-variant hover:text-primary"
                         onClick={() => { setEditing(exp); setModalOpen(true); }}
                         title={isAr ? "تعديل" : "Edit"}
                         type="button"
                       >
                         <Pencil className="size-[18px]" />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         className="p-1 text-on-surface-variant hover:text-error"
                         onClick={() => setDeleting(exp)}
                         title={isAr ? "حذف" : "Delete"}
                         type="button"
                       >
                         <Trash2 className="size-[18px]" />
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))
               )}
-            </tbody>
+            </TableBody>
             <tfoot className="bg-surface-container-low border-t-2 border-outline-variant text-body-sm font-body-sm font-semibold">
               <tr>
                 <td className="px-3 py-2.5 text-on-surface uppercase text-label-caps font-label-caps" colSpan={4}>
@@ -358,7 +349,7 @@ function ExpensesContent() {
                 <td className="px-3 py-2.5" colSpan={5}></td>
               </tr>
             </tfoot>
-          </table>
+          </Table>
         </div>
       </section>
 

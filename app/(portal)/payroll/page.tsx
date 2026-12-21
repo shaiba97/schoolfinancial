@@ -4,94 +4,22 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCurrency } from "@/components/portal/currency-provider";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Search, Play, CheckCheck, Download, Printer, Plus, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import { financialApiFetch, ApiError } from "@/lib/api/client";
 import { useI18n } from "@/lib/i18n/locale-provider";
-import type {
-  PayrollRegisterRow, Position, ShortageRates, DeductionRule,
-} from "@/lib/api/types";
+import type { PayrollRegisterRow } from "@/lib/api/types";
 import { ConfirmSalaryModal } from "@/components/finance/confirm-salary-modal";
-import { AssignPositionSalaryModal } from "@/components/finance/assign-position-salary-modal";
-import { RuleTemplateDialog } from "@/components/finance/rule-template-dialog";
-
-const VALID_TABS = ["disbursements", "positions", "deductions"] as const;
 
 export default function PayrollPage() {
   return (
-    <Suspense fallback={<div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>}>
-      <PayrollContent />
-    </Suspense>
+    <Suspense fallback={<div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>}><PayrollContent /></Suspense>
   );
 }
 
 function PayrollContent() {
-  const { t } = useI18n();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const param = searchParams.get("tab");
-  const paramTab = param && (VALID_TABS as readonly string[]).includes(param) ? param : "disbursements";
-  const [tab, setTab] = useState(paramTab);
-
-  useEffect(() => {
-    const p = searchParams.get("tab");
-    setTab(p && (VALID_TABS as readonly string[]).includes(p) ? p : "disbursements");
-  }, [searchParams]);
-
-  function changeTab(v: string | null) {
-    if (!v) return;
-    setTab(v);
-    router.replace(`/payroll?tab=${v}`);
-  }
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.05em] text-muted-foreground mb-1">
-            <span>PAYROLL RUN</span>
-            <span>•</span>
-            <span>INSTITUTIONAL LEDGER</span>
-          </div>
-          <h1 className="text-2xl font-bold text-foreground">Staff Payroll</h1>
-        </div>
-      </div>
-      <Tabs value={tab} onValueChange={(v) => { if (v) changeTab(v); }} className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="disbursements">{t("payroll.tabRegister")}</TabsTrigger>
-          <TabsTrigger value="positions">{t("payroll.tabPositions")}</TabsTrigger>
-          <TabsTrigger value="deductions">{t("payroll.tabDeductions")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="disbursements"><DisbursementsTab /></TabsContent>
-        <TabsContent value="positions"><PositionsTab /></TabsContent>
-        <TabsContent value="deductions"><DeductionsTab /></TabsContent>
-      </Tabs>
-    </div>
-  );
-}
-
-const ErrorBlock = ({ message, onRetry }: { message: string; onRetry?: () => void }) => {
-  const { t } = useI18n();
-  return (
-    <div className="text-center py-12 space-y-3">
-      <p className="text-destructive text-sm">{message}</p>
-      {onRetry && <Button variant="outline" size="sm" onClick={onRetry}>{t("common.retry")}</Button>}
-    </div>
-  );
-};
-
-function DisbursementsTab() {
   const { money } = useCurrency();
   const { t, locale } = useI18n();
   const isAr = locale === "ar";
@@ -159,7 +87,7 @@ function DisbursementsTab() {
   }
 
   if (loading) return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>;
-  if (error) return <ErrorBlock message={error} onRetry={load} />;
+  if (error) return <div className="text-center py-12 space-y-3"><p className="text-destructive text-sm">{error}</p><Button variant="outline" size="sm" onClick={load}>{t("common.retry")}</Button></div>;
 
   return (
     <div dir={dir} className="space-y-6">
@@ -222,43 +150,33 @@ function DisbursementsTab() {
       {/* Summary Strip (5-Column Institutional KPIs) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">
-            {isAr ? "إجمالي الموظفين" : "TOTAL STAFF"}
-          </div>
+          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "إجمالي الموظفين" : "TOTAL STAFF"}</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{totalStaff}</span>
             <span className="text-body-sm font-body-sm text-on-surface-variant">{isAr ? "نشط" : "Active"}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">
-            {isAr ? "إجمالي الرواتب (SDG)" : "GROSS PAYROLL (SDG)"}
-          </div>
+          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "إجمالي الرواتب (SDG)" : "GROSS PAYROLL (SDG)"}</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{money(gross)}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">
-            {isAr ? "إجمالي الاستقطاعات" : "TOTAL DEDUCTIONS"}
-          </div>
+          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "إجمالي الاستقطاعات" : "TOTAL DEDUCTIONS"}</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-error">-{money(deductions)}</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">
-            {isAr ? "صافي المستحق" : "NET PAYABLE"}
-          </div>
+          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "صافي المستحق" : "NET PAYABLE"}</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-headline-md font-headline-md font-data-mono tabular-nums text-on-surface">{money(netPayable)}</span>
             <span className="text-label-caps font-label-caps text-on-surface-variant">SDG</span>
           </div>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant rounded p-4">
-          <div className="text-label-caps font-label-caps text-on-surface-variant">
-            {isAr ? "حالة الدورة" : "RUN STATUS"}
-          </div>
+          <div className="text-label-caps font-label-caps text-on-surface-variant">{isAr ? "حالة الدورة" : "RUN STATUS"}</div>
           <div className="mt-2 flex items-center gap-2">
             <span className="inline-flex items-center px-2 py-0.5 rounded border border-primary bg-surface-container-low text-label-caps font-label-caps text-primary">
               {isAr ? "معتمد" : "Approved"}
@@ -354,12 +272,8 @@ function DisbursementsTab() {
                   <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface">
                     {r.baseSalary > 0 ? money(r.baseSalary, r.currencyCode) : <span className="text-warning text-body-sm">{t("payroll.setSalaryHint")}</span>}
                   </td>
-                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface-variant">
-                    —
-                  </td>
-                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface-variant">
-                    —
-                  </td>
+                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface-variant">—</td>
+                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface-variant">—</td>
                   <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-error">
                     {r.deductionAmount > 0 ? `-${money(r.deductionAmount, r.currencyCode)}` : "—"}
                   </td>
@@ -505,217 +419,6 @@ function DisbursementsTab() {
       )}
 
       <ConfirmSalaryModal row={paying} onClose={() => setPaying(null)} onPaid={load} />
-    </div>
-  );
-}
-
-function PositionsTab() {
-  const { money } = useCurrency();
-  const { t } = useI18n();
-  const [positions, setPositions] = useState<Position[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<Position | null>(null);
-  const [resetting, setResetting] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      const data = await financialApiFetch<Position[]>("/finance/positions");
-      setPositions(Array.isArray(data) ? data : []);
-      setError("");
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  async function resetSalary(p: Position) {
-    setResetting(p.id);
-    try {
-      await financialApiFetch(`/finance/positions/${p.id}`, {
-        method: "PUT",
-        body: JSON.stringify({ baseSalary: 0 }),
-      });
-      await load();
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    } finally {
-      setResetting(null);
-    }
-  }
-
-  if (loading) return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>;
-  if (error && positions.length === 0) return <ErrorBlock message={error} onRetry={load} />;
-
-  return (
-    <div className="space-y-4">
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <div className="flex justify-end">
-        <Button onClick={() => { setEditing(null); setModalOpen(true); }}>
-          <Plus className="h-4 w-4 mr-1" /> {t("payroll.setPositionSalary")}
-        </Button>
-      </div>
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("payroll.colPositionTitle")}</TableHead>
-                <TableHead>{t("payroll.colAssignedBase")}</TableHead>
-                <TableHead>{t("payroll.colStaffCount")}</TableHead>
-                <TableHead>{t("payroll.colActions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {positions.filter((p) => p.isActive).map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell className="font-medium">{p.title}</TableCell>
-                  <TableCell>{money(p.baseSalary, p.currencyCode)}</TableCell>
-                  <TableCell>{p.staffCount}</TableCell>
-                  <TableCell>
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => { setEditing(p); setModalOpen(true); }}>
-                        <Pencil className="h-3 w-3 mr-1" /> {t("payroll.editSalary")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={resetting === p.id || p.baseSalary === 0}
-                        onClick={() => resetSalary(p)}
-                      >
-                        <RotateCcw className="h-3 w-3 mr-1" />
-                        {resetting === p.id ? t("payroll.resetting") : t("payroll.reset")}
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-      <AssignPositionSalaryModal open={modalOpen} onOpenChange={setModalOpen} positions={positions} initial={editing} onSaved={load} />
-    </div>
-  );
-}
-
-function DeductionsTab() {
-  const { money } = useCurrency();
-  const { t } = useI18n();
-  const [rates, setRates] = useState<ShortageRates | null>(null);
-  const [rules, setRules] = useState<DeductionRule[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [savingRates, setSavingRates] = useState(false);
-  const [ratesForm, setRatesForm] = useState({ absentRate: "", lateRate: "" });
-  const [ruleModalOpen, setRuleModalOpen] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const [r, rulesData] = await Promise.all([
-        financialApiFetch<ShortageRates>("/finance/payroll/shortage-rates"),
-        financialApiFetch<DeductionRule[]>("/finance/payroll/deduction-rules"),
-      ]);
-      setRates(r);
-      setRules(Array.isArray(rulesData) ? rulesData : []);
-      setRatesForm({ absentRate: String(r.absentDaily ?? ""), lateRate: String(r.lateRate ?? "") });
-      setError("");
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  async function saveRates() {
-    setSavingRates(true);
-    try {
-      await financialApiFetch("/finance/payroll/shortage-rates", {
-        method: "PUT",
-        body: JSON.stringify({ absentRate: Number(ratesForm.absentRate), lateRate: Number(ratesForm.lateRate) }),
-      });
-      await load();
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    } finally {
-      setSavingRates(false);
-    }
-  }
-
-  async function deleteRule(id: string) {
-    try {
-      await financialApiFetch(`/finance/payroll/deduction-rules/${id}`, { method: "DELETE" });
-      await load();
-    } catch (e) {
-      if (e instanceof ApiError) setError(e.message);
-    }
-  }
-
-  if (loading) return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>;
-  if (error && !rates) return <ErrorBlock message={error} onRetry={load} />;
-
-  return (
-    <div className="space-y-4">
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Card>
-        <CardHeader><CardTitle>{t("payroll.shortageCard")}</CardTitle></CardHeader>
-        <CardContent className="flex flex-wrap gap-3 items-end">
-          <div>
-            <Label>{t("payroll.absentPenalty")}</Label>
-            <Input value={ratesForm.absentRate} onChange={(e) => setRatesForm((f) => ({ ...f, absentRate: e.target.value }))} />
-          </div>
-          <div>
-            <Label>{t("payroll.latePenalty")}</Label>
-            <Input value={ratesForm.lateRate} onChange={(e) => setRatesForm((f) => ({ ...f, lateRate: e.target.value }))} />
-          </div>
-          <Button onClick={saveRates} disabled={savingRates}>{savingRates ? t("common.saving") : t("payroll.saveShortage")}</Button>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>{t("payroll.deductionsCard")}</CardTitle>
-          <Button size="sm" onClick={() => setRuleModalOpen(true)}>
-            <Plus className="h-4 w-4 mr-1" /> {t("payroll.addRule")}
-          </Button>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("payroll.colName")}</TableHead>
-                <TableHead>{t("payroll.colType")}</TableHead>
-                <TableHead>{t("payroll.colValue")}</TableHead>
-                <TableHead>{t("payroll.colActions")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rules.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="font-medium">{r.name}</TableCell>
-                  <TableCell>{r.valueType}</TableCell>
-                  <TableCell>{r.valueType === "PERCENTAGE" ? `${r.value}%` : money(r.value)}</TableCell>
-                  <TableCell>
-                    <Button size="sm" variant="ghost" onClick={() => deleteRule(r.id)}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {rules.length === 0 && (
-                <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground">{t("payroll.noRules")}</TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-      <RuleTemplateDialog open={ruleModalOpen} onOpenChange={setRuleModalOpen} onSaved={load} />
     </div>
   );
 }
