@@ -115,7 +115,7 @@ function PayrollContent() {
         <div>
           <div className="flex items-center gap-2 text-label-caps font-label-caps text-on-surface-variant mb-1">
             <span>{isAr ? "ÃƒËœÃ‚Â¯Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â±ÃƒËœÃ‚Â© ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾ÃƒËœÃ‚Â±Ãƒâ„¢Ã‹â€ ÃƒËœÃ‚Â§ÃƒËœÃ‚ÂªÃƒËœÃ‚Â¨" : "PAYROLL RUN"}</span>
-            <span>ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢</span>
+            <span>•</span>
             <span>{isAr ? "ÃƒËœÃ‚Â³ÃƒËœÃ‚Â¬Ãƒâ„¢Ã¢â‚¬Å¾ Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â¤ÃƒËœÃ‚Â³ÃƒËœÃ‚Â³Ãƒâ„¢Ã…Â " : "INSTITUTIONAL LEDGER"}</span>
           </div>
           <h1 className="text-headline-md font-headline-md text-on-surface">
@@ -335,15 +335,15 @@ function PayrollContent() {
                 <tr key={r.userId} className="hover:bg-surface-container-low transition-colors">
                   <td className="px-4 py-2">
                     <div className="text-body-md font-body-md font-medium text-on-surface">{r.name}</div>
-                    <div className="text-body-sm font-body-sm text-on-surface-variant">{r.roleLabel} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ {r.staffNumber}</div>
+                    <div className="text-body-sm font-body-sm text-on-surface-variant">{r.roleLabel} • {r.staffNumber}</div>
                   </td>
                   <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface">
                     {r.baseSalary > 0 ? money(r.baseSalary, r.currencyCode) : <span className="text-warning text-body-sm">{t("payroll.setSalaryHint")}</span>}
                   </td>
-                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface-variant">ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬ï¿½</td>
-                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface-variant">ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬ï¿½</td>
+                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface-variant">—</td>
+                  <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-on-surface-variant">—</td>
                   <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums text-error">
-                    {r.deductionAmount > 0 ? `-${money(r.deductionAmount, r.currencyCode)}` : "ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬ï¿½"}
+                    {r.deductionAmount > 0 ? `-${money(r.deductionAmount, r.currencyCode)}` : "—"}
                   </td>
                   <td className="px-4 py-2 text-right font-data-mono text-data-mono tabular-nums font-bold text-on-surface">
                     {money(r.netPay, r.currencyCode)}
@@ -434,7 +434,7 @@ function PayrollContent() {
               <div>
                 <div className="text-body-md font-body-md font-semibold text-on-surface">{payDialogStaff}</div>
                 <div className="text-body-sm font-body-sm text-on-surface-variant">
-                  {month} ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢ {isAr ? "ÃƒËœÃ‚ÂµÃƒËœÃ‚Â§Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â³ÃƒËœÃ‚ÂªÃƒËœÃ‚Â­Ãƒâ„¢Ã¢â‚¬Å¡" : "Net Payable"}
+                  {month} • {isAr ? "ÃƒËœÃ‚ÂµÃƒËœÃ‚Â§Ãƒâ„¢Ã¯Â¿Â½Ãƒâ„¢Ã…Â  ÃƒËœÃ‚Â§Ãƒâ„¢Ã¢â‚¬Å¾Ãƒâ„¢Ã¢â‚¬Â¦ÃƒËœÃ‚Â³ÃƒËœÃ‚ÂªÃƒËœÃ‚Â­Ãƒâ„¢Ã¢â‚¬Å¡" : "Net Payable"}
                 </div>
               </div>
               <div className="text-right">
